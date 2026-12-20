@@ -1,23 +1,24 @@
 import React, { useState } from "react";
 import { Home, Compass, MessageCircle, Bookmark, User, LogOut, Search } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../../hooks/useAuth.jsx";
+import { useAuth } from "../../hooks/useAuth";
 import SuggestedUsers from "./SuggestedUsers";
 import SearchModal from "./SearchModal";
 import { getAvatarFallback } from "../../services/userService";
 
-const SidebarItem = ({ icon: Icon, label, to, action }) => {
+const SidebarItem = ({ icon, label, to, action }) => {
+  const ItemIcon = icon;
   const content = (isActive) => (
     <>
       {isActive && (
         <div className="absolute inset-0   to-transparent pointer-events-none"></div>
       )}
-      <Icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]' : 'group-hover:scale-110 group-hover:drop-shadow-[0_0_5px_rgba(34,211,238,0.5)]'}`} />
+      <ItemIcon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]' : 'group-hover:scale-110 group-hover:drop-shadow-[0_0_5px_rgba(34,211,238,0.5)]'}`} />
       <span className="text-md tracking-wide">{label}</span>
     </>
   );
 
-  const baseClasses = "flex items-center w-full gap-4 px-4 py-3 rounded-xl transition-all duration-200 group relative overflow-hidden";
+  const baseClasses = "side-link flex items-center w-full gap-4 px-4 py-3 rounded-xl transition-all duration-200 group relative overflow-hidden";
 
   if (action) {
     return (
@@ -66,9 +67,10 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="hidden md:flex flex-col w-64
+    <aside className="app-sidebar hidden md:flex flex-col w-64
                      h-[calc(100vh-64px)] sticky top-16 z-30
-                     border-r border-gray-300 bg-white backdrop-blur-xl">
+                     border-r border-gray-300 bg-pink-100">
+
       <div className="flex-1 flex flex-col overflow-y-auto custom-scrollbar overflow-x-hidden">
         <div className="p-4 space-y-2 mt-2">
           {menuItems.map(item => (

@@ -12,7 +12,6 @@ import {
   arrayRemove,
   getDocs,
   where,
-  increment,
   runTransaction,
   limit,
   startAfter
@@ -86,6 +85,27 @@ export const subscribeToPosts = (callback) => {
   }, (error) => {
     console.error("Error subscribing to posts:", error);
   });
+};
+
+export const subscribeToPostsPage = (lastVisible, pageSize, onUpdate, onError) => {
+  let q = query(
+    collection(db, COLLECTION_NAME),
+    orderBy("createdAt", "desc"),
+    limit(pageSize)
+  );
+
+  if (lastVisible) {
+    q = query(q, startAfter(lastVisible));
+  }
+
+  return onSnapshot(q, (snapshot) => {
+    const posts = snapshot.docs.map((postDoc) => ({
+      id: postDoc.id,
+      ...postDoc.data({ serverTimestamps: "estimate" })
+    }));
+
+    onUpdate(posts, snapshot.docs[snapshot.docs.length - 1] || null);
+  }, onError);
 };
 
 export const likePost = async (postId, userId, isLiked) => {
@@ -162,24 +182,35 @@ export const subscribeToComments = (postId, callback) => {
     where("postId", "==", postId),
     orderBy("createdAt", "desc")
   );
-  
-  return onSnapshot(q, (snapshot) => {
+
+  let fallbackUnsubscribe = null;
+  let isSubscribed = true;
+
+  const unsubscribe = onSnapshot(q, (snapshot) => {
     const comments = snapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data()
     }));
     callback(comments);
   }, (error) => {
-    console.error("Error subscribing to comments. (Note: This may require a composite index in Firestore for postId + createdAt).", error);
-    
-    // Fallback: If index is missing, try querying by postId without sorting
-    // sorting manually on the client as a fallback
+    const isMissingIndex = error.code === "failed-precondition"
+      && error.message.includes("requires an index");
+
+    if (!isMissingIndex) {
+      console.error("Error subscribing to comments:", error);
+      return;
+    }
+
+    console.warn("Comments query requires a composite index; using the unsorted fallback.", error);
+
+    if (!isSubscribed) return;
+
     const fallbackQ = query(
       collection(db, "comments"),
       where("postId", "==", postId)
     );
     
-    return onSnapshot(fallbackQ, (fallbackSnapshot) => {
+    fallbackUnsubscribe = onSnapshot(fallbackQ, (fallbackSnapshot) => {
       let fallbackComments = fallbackSnapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
@@ -191,6 +222,14 @@ export const subscribeToComments = (postId, callback) => {
         return timeB - timeA;
       });
       callback(fallbackComments);
+    }, (fallbackError) => {
+      console.error("Error subscribing to comments fallback:", fallbackError);
     });
   });
+
+  return () => {
+    isSubscribed = false;
+    unsubscribe();
+    fallbackUnsubscribe?.();
+  };
 };

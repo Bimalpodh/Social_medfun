@@ -7,6 +7,8 @@ import { useFollowList } from "../../hooks/useFollowList";
 import { getAvatarFallback } from "../../services/userService";
 import { useFollow } from "../../hooks/useFollow";
 
+const MotionDiv = motion.div;
+
 /**
  * Individual User Row in the Follow List
  */
@@ -65,7 +67,7 @@ export default function FollowListModal({ isOpen, onClose, title, uids = [] }) {
   const modalContent = (
     <AnimatePresence>
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-        <motion.div
+        <MotionDiv
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -114,7 +116,7 @@ export default function FollowListModal({ isOpen, onClose, title, uids = [] }) {
               </div>
             )}
           </div>
-        </motion.div>
+        </MotionDiv>
       </div>
     </AnimatePresence>
   );

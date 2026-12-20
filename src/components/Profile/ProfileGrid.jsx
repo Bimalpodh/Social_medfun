@@ -3,8 +3,11 @@ import { Heart, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import MediaModal from '../post/MediaModal';
 
-export default function ProfileGrid({ posts, loading, emptyStateIcon: Icon, emptyStateTitle, emptyStateMessage }) {
+const MotionDiv = motion.div;
+
+export default function ProfileGrid({ posts, loading, emptyStateIcon, emptyStateTitle, emptyStateMessage }) {
   const [selectedPost, setSelectedPost] = useState(null);
+  const EmptyStateIcon = emptyStateIcon;
 
   if (loading) {
     return (
@@ -22,7 +25,7 @@ export default function ProfileGrid({ posts, loading, emptyStateIcon: Icon, empt
     return (
       <div className="flex flex-col items-center justify-center py-20 px-4 text-center animate-in fade-in duration-500">
         <div className="w-20 h-20 rounded-full bg-slate-800/50 border border-slate-700 flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(34,211,238,0.05)]">
-          <Icon className="w-10 h-10 text-slate-500" />
+          <EmptyStateIcon className="w-10 h-10 text-slate-500" />
         </div>
         <h3 className="text-2xl font-bold text-white mb-2 tracking-wide">{emptyStateTitle}</h3>
         <p className="text-slate-400 max-w-sm mx-auto">{emptyStateMessage}</p>
@@ -34,7 +37,7 @@ export default function ProfileGrid({ posts, loading, emptyStateIcon: Icon, empt
     <>
       <div className="grid grid-cols-3 gap-1 sm:gap-1.5 mt-4 px-1 sm:px-4">
         {posts.map((post, index) => (
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.3, delay: index * 0.04 }}
@@ -76,7 +79,7 @@ export default function ProfileGrid({ posts, loading, emptyStateIcon: Icon, empt
                 <span className="text-sm">{post.commentsCount ?? 0}</span>
               </div>
             </div>
-          </motion.div>
+          </MotionDiv>
         ))}
       </div>
 

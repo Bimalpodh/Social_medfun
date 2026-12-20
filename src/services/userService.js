@@ -1,5 +1,5 @@
 import { db } from "./firebase";
-import { doc, updateDoc, getDoc, setDoc, collection, query, where, limit, getDocs, orderBy, documentId } from "firebase/firestore";
+import { doc, updateDoc, getDoc, setDoc, collection, query, where, limit, getDocs, orderBy, documentId, onSnapshot } from "firebase/firestore";
 
 /**
  * Generates a consistent fallback avatar using DiceBear
@@ -54,6 +54,17 @@ export const getUserProfile = async (uid) => {
     return { id: userSnap.id, ...userSnap.data() };
   }
   return null;
+};
+
+export const subscribeToUserProfile = (userId, onUpdate, onError) => {
+  if (!userId) return () => {};
+
+  return onSnapshot(doc(db, "users", userId), (userDoc) => {
+    onUpdate(userDoc.exists() ? { id: userDoc.id, ...userDoc.data() } : null);
+  }, (error) => {
+    console.error("Error subscribing to user profile:", error);
+    onError?.(error);
+  });
 };
 
 /**
@@ -139,7 +150,7 @@ export const getSuggestions = async (currentUserId, currentFollowing = [], curre
 
     // Limit the final highest quality results to 5
     return scoredSuggestions.slice(0, 5).map(u => {
-      const { score, ...userObj } = u;
+      const { score: _score, ...userObj } = u;
       return userObj;
     });
   } catch (error) {

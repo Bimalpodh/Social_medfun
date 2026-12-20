@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ChatList from '../components/Chat/ChatList';
 import ChatWindow from '../components/Chat/ChatWindow';
@@ -9,16 +9,8 @@ export const Message = () => {
   const { currentUser } = useAuth();
   const [searchParams] = useSearchParams();
   const { chats, loading, error } = useChats(currentUser?.id || currentUser?.uid);
-  const [activeChatId, setActiveChatId] = useState(null);
+  const [activeChatId, setActiveChatId] = useState(() => searchParams.get('chatId'));
   const [searchQuery, setSearchQuery] = useState("");
-  
-  // Set active chat from query param if provided
-  useEffect(() => {
-    const cid = searchParams.get('chatId');
-    if (cid) {
-      setActiveChatId(cid);
-    }
-  }, [searchParams]);
   
   if (!currentUser) return <div className="p-10 text-center text-slate-500">Initializing secure link...</div>;
 
@@ -39,6 +31,7 @@ export const Message = () => {
         setSearchQuery={setSearchQuery}
         activeChatId={activeChatId}
         setActiveChatId={setActiveChatId}
+        currentUserId={currentUser.id || currentUser.uid}
       />
       <ChatWindow 
         activeChat={activeChat} 

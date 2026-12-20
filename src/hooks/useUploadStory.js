@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { uploadStory } from '../services/storyService';
 
 /**
@@ -6,6 +6,7 @@ import { uploadStory } from '../services/storyService';
  * Follows the Services -> Hooks -> UI architecture.
  */
 export function useUploadStory() {
+  const uploadPending = useRef(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
@@ -16,11 +17,13 @@ export function useUploadStory() {
    * @param {File} file - The media file to upload.
    */
   const upload = async (currentUser, file) => {
+    if (uploadPending.current) return false;
     if (!currentUser || !file) {
       setError("Missing essential data for transmission.");
       return false;
     }
 
+    uploadPending.current = true;
     setIsUploading(true);
     setError(null);
     setSuccess(false);
@@ -34,6 +37,7 @@ export function useUploadStory() {
       setError(err.message || "Failed to broadcast signal. Check your connection.");
       return false;
     } finally {
+      uploadPending.current = false;
       setIsUploading(false);
     }
   };

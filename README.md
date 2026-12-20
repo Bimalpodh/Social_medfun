@@ -74,7 +74,23 @@ npm run build
 
 1. Sign up for a free account on [Cloudinary](https://cloudinary.com/).
 2. Go to Settings > Upload and create an **Unsigned Upload Preset**.
-3. Copy your **Cloud Name** and **Upload Preset** to the `.env` file.
+3. Configure the preset to allow the app to assign story public IDs under `stories/{userId}/{storyId}` and accept the image/video types and size used by the app.
+4. Copy your **Cloud Name** and **Upload Preset** to the `.env` file.
+
+## Story Expiration and Deletion
+
+Story media is stored in Cloudinary (not Firebase Storage). Firestore stores the Cloudinary `publicId`, media URL/type, and a server-created expiration exactly 24 hours after creation. Story creation and deletion use authenticated Cloud Functions; a scheduled function removes expired stories and their Cloudinary assets. Abandoned uploads are kept in a server-only cleanup queue and retried after a six-hour upload grace period.
+
+Cloud Functions scheduled jobs require the Firebase **Blaze** plan and the Cloud Scheduler service. Set the Cloudinary credentials as Firebase secrets; do not put the API secret in the client `.env`:
+
+```bash
+firebase functions:secrets:set CLOUDINARY_CLOUD_NAME
+firebase functions:secrets:set CLOUDINARY_API_KEY
+firebase functions:secrets:set CLOUDINARY_API_SECRET
+firebase deploy --only functions,firestore:rules
+```
+
+Install or update the Functions dependencies with `cd functions && npm install`. The story expiry query uses the built-in single-field `expiresAt` index; no additional composite index is required. Rules deny direct client story creation/deletion so media and Firestore cleanup stay coordinated through the Functions.
 
 ## 🌍 Vercel Deployment
 

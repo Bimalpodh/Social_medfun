@@ -5,6 +5,8 @@ import { deleteComment, hideComment } from "../../services/commentService";
 import { formatDistanceToNowStrict } from "date-fns";
 import { getAvatarFallback } from "../../services/userService";
 
+const MotionDiv = motion.div;
+
 export default function CommentItem({ comment, currentUser, postOwnerId, isPostOwner }) {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
@@ -51,7 +53,9 @@ export default function CommentItem({ comment, currentUser, postOwnerId, isPostO
       const date = comment.createdAt.toDate ? comment.createdAt.toDate() : new Date(comment.createdAt);
       commentTime = formatDistanceToNowStrict(date, { addSuffix: true });
     }
-  } catch (e) {}
+  } catch {
+    commentTime = "just now";
+  }
 
   // ** Step 4 Logic: Conditional Rendering for Hidden Comments **
   // If a comment is hidden, non-owners shouldn't even see this component render (handled in parent).
@@ -61,7 +65,7 @@ export default function CommentItem({ comment, currentUser, postOwnerId, isPostO
   }
 
   return (
-    <motion.div 
+    <MotionDiv
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
       className={`flex gap-3 group relative ${comment.isHidden ? 'opacity-50 grayscale' : ''}`}
@@ -101,7 +105,7 @@ export default function CommentItem({ comment, currentUser, postOwnerId, isPostO
 
           <AnimatePresence>
             {showMenu && (
-              <motion.div 
+              <MotionDiv
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
@@ -124,11 +128,11 @@ export default function CommentItem({ comment, currentUser, postOwnerId, isPostO
                     <EyeOff className="w-4 h-4" /> Hide
                   </button>
                 )}
-              </motion.div>
+              </MotionDiv>
             )}
           </AnimatePresence>
         </div>
       )}
-    </motion.div>
+    </MotionDiv>
   );
 }

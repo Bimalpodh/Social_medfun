@@ -1,4 +1,4 @@
-import React, { useEffect, createContext, useContext } from 'react';
+import React, { useEffect } from 'react';
 import { onAuthStateChanged, updateProfile } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useDispatch, useSelector } from 'react-redux';
@@ -12,8 +12,7 @@ import {
   selectCurrentUser,
   selectAuthLoading 
 } from '../store/slices/authSlice';
-
-const AuthContext = createContext();
+import { AuthContext } from './authContext';
 
 export function AuthProvider({ children }) {
   const dispatch = useDispatch();
@@ -22,12 +21,22 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let unsubscribeSnapshot = null;
+    let activeUserId = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      activeUserId = user?.uid || null;
+
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
       if (user) {
         // Subscribe to real-time updates from Firestore
         const userRef = doc(db, 'users', user.uid);
         unsubscribeSnapshot = onSnapshot(userRef, (docSnap) => {
+          if (activeUserId !== user.uid) return;
+
           if (docSnap.exists()) {
             dispatch(setUser({ id: docSnap.id, ...docSnap.data() }));
           } else {
@@ -42,20 +51,19 @@ export function AuthProvider({ children }) {
             }));
           }
         }, (error) => {
+          if (activeUserId !== user.uid) return;
+
           console.error("Error listening to real-time profile:", error);
           dispatch(setReduxLoading(false));
         });
       } else {
-        if (unsubscribeSnapshot) {
-          unsubscribeSnapshot();
-          unsubscribeSnapshot = null;
-        }
         dispatch(clearUser());
       }
     });
 
     return () => {
       unsubscribeAuth();
+      activeUserId = null;
       if (unsubscribeSnapshot) unsubscribeSnapshot();
     };
   }, [dispatch]);
@@ -94,8 +102,4 @@ export function AuthProvider({ children }) {
       {!loading && children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }

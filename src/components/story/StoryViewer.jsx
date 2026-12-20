@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronLeft, ChevronRight, Loader2, Trash2, Heart, Send, Smile } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Loader2, Trash2, Send } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { sendStoryReply } from "../../services/chatService";
 import { deleteStory } from "../../services/storyService";
@@ -18,12 +18,17 @@ const getAvatar = (user) => {
   return user?.avatar || user?.profileImage || `https://api.dicebear.com/7.x/bottts/svg?seed=${user?.username || 'Guest'}`;
 };
 
-export default function StoryViewer({ stories, initialUserIndex, onClose }) {
+const MotionDiv = motion.div;
+
+export default function StoryViewer({ stories, initialUserIndex, onClose, onDeleted }) {
   const { currentUser } = useAuth();
   const currentUserId = currentUser?.uid || currentUser?.id;
   
   // Filter out users with no stories (like current user placeholders)
-  const activeStories = stories.filter(u => u.items && u.items.length > 0);
+  const activeStories = useMemo(
+    () => stories.filter(u => u.items && u.items.length > 0),
+    [stories]
+  );
   
   // Find the correct index in the filtered list
   const initialFilteredIndex = activeStories.findIndex(u => u.id === stories[initialUserIndex]?.id);
@@ -36,22 +41,18 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
   const [mediaError, setMediaError] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [isSendingReply, setIsSendingReply] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const user = activeStories[currentUserIndex];
-  
-  // If no stories at all, close
-  if (!user) {
-    onClose();
-    return null;
-  }
-
-  const story = user.items[currentStoryIndex];
+  const userStoriesLength = user?.items?.length || 0;
+  const story = user?.items?.[currentStoryIndex];
 
   // Logic helpers
   const handleNext = useCallback(() => {
     setMediaError(false);
     setIsMediaLoading(true);
-    if (currentStoryIndex < user.items.length - 1) {
+    if (currentStoryIndex < userStoriesLength - 1) {
       setCurrentStoryIndex(prev => prev + 1);
     } else if (currentUserIndex < activeStories.length - 1) {
       setCurrentUserIndex(prev => prev + 1);
@@ -59,7 +60,7 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
     } else {
       onClose(); // end of all stories
     }
-  }, [currentStoryIndex, currentUserIndex, user.items.length, activeStories.length, onClose]);
+  }, [currentStoryIndex, currentUserIndex, userStoriesLength, activeStories.length, onClose]);
 
   const handlePrev = useCallback(() => {
     setMediaError(false);
@@ -107,7 +108,7 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
     
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [currentUserIndex, currentStoryIndex, isPaused, isMediaLoading, handleNext]);
+  }, [currentUserIndex, currentStoryIndex, isPaused, isMediaLoading, mediaError, handleNext]);
 
   // REACTIVE SIGNAL TRACKING (Fix for Step 1)
   // If the stories data changes underneath us (e.g. via background deletion/expiry)
@@ -133,18 +134,25 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
   }, [stories, currentUserIndex, currentStoryIndex, onClose, handleNext, activeStories]);
 
   const handleDelete = async () => {
+    if (!story || isDeleting || user?.id !== currentUserId) return;
     if (!window.confirm("Terminate this broadcast?")) return;
+    setDeleteError("");
+    setIsDeleting(true);
     try {
       await deleteStory(story.id);
+      onDeleted?.();
       handleNext();
     } catch (err) {
       console.error("Deletion failed:", err);
+      setDeleteError(err.message || "The story could not be deleted. Please try again.");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   const handleSendReply = async (textOverride) => {
     const text = textOverride || replyText;
-    if (!text.trim() || !currentUserId || user.id === currentUserId) return;
+    if (!text.trim() || !currentUserId || !user || !story || user.id === currentUserId) return;
     
     try {
       setIsSendingReply(true);
@@ -165,14 +173,18 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
     try {
       const date = ts.toDate ? ts.toDate() : new Date(ts.seconds * 1000);
       return formatDistanceToNow(date, { addSuffix: true }).replace('about ', '');
-    } catch (e) {
+    } catch {
       return "";
     }
   };
 
+  if (!user || !story) {
+    return null;
+  }
+
   const modalContent = (
     <AnimatePresence>
-      <motion.div
+      <MotionDiv
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -248,9 +260,13 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
               {user.id === currentUserId && (
                 <button 
                   onClick={(e) => { e.stopPropagation(); handleDelete(); }}
-                  className="p-2 hover:bg-rose-500/20 rounded-full text-rose-400 transition-colors"
+                  type="button"
+                  aria-label="Delete story"
+                  title="Delete story"
+                  disabled={isDeleting}
+                  className="p-2 hover:bg-rose-500/20 rounded-full text-rose-400 transition-colors disabled:opacity-50"
                 >
-                  <Trash2 size={20} />
+                  {isDeleting ? <Loader2 className="animate-spin" size={20} /> : <Trash2 size={20} />}
                 </button>
               )}
             </div>
@@ -265,7 +281,7 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
             )}
             
             <AnimatePresence mode="wait">
-              <motion.div
+              <MotionDiv
                 key={`${currentUserIndex}-${currentStoryIndex}`}
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -289,7 +305,7 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
                       Skip Signal
                     </button>
                   </div>
-                ) : story.type === 'video' ? (
+                ) : story.mediaType === 'video' ? (
                   <video 
                     src={story.url} 
                     autoPlay 
@@ -307,14 +323,20 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
                     className="w-full h-full object-contain shadow-2xl" 
                   />
                 )}
-              </motion.div>
+              </MotionDiv>
             </AnimatePresence>
           </div>
+
+          {deleteError && (
+            <p role="alert" className="absolute top-20 left-4 right-4 z-[230] rounded-lg border border-rose-400/40 bg-black/80 p-3 text-center text-sm text-rose-200">
+              {deleteError}
+            </p>
+          )}
 
           {/* Background Adaptive Blur */}
           <div className="absolute inset-0 z-0">
             <div className="absolute inset-0 bg-black/40" />
-            {story.type === 'image' && (
+            {story.mediaType === 'image' && (
               <img 
                 src={story.url} 
                 alt="" 
@@ -385,7 +407,7 @@ export default function StoryViewer({ stories, initialUserIndex, onClose }) {
             onClick={(e) => { e.stopPropagation(); handleNext(); }} 
           />
         </div>
-      </motion.div>
+      </MotionDiv>
     </AnimatePresence>
   );
 

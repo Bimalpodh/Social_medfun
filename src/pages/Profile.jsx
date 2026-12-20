@@ -9,10 +9,12 @@ import { getOrCreateChat } from '../services/chatService';
 import { useUserPosts } from '../hooks/useUserPosts';
 import { useSavedPosts } from '../hooks/useSavedPosts';
 import { useTaggedPosts } from '../hooks/useTaggedPosts';
-import { useAuth } from '../hooks/useAuth.jsx';
-import { updateUserProfile, getUserProfile } from '../services/userService';
+import { useAuth } from '../hooks/useAuth';
+import { updateUserProfile, subscribeToUserProfile } from '../services/userService';
 import { useFollow } from '../hooks/useFollow';
 import { uploadMedia } from '../services/cloudinary';
+
+const MotionDiv = motion.div;
 
 const TABS = [
   { id: 'posts', label: 'Quests', icon: Grid },
@@ -35,8 +37,8 @@ export default function Profile() {
   const targetUserId = userId || currentUserId;
   const isOwnProfile = targetUserId === currentUserId;
 
-  const [profileUser, setProfileUser] = React.useState(null);
-  const [loadingProfile, setLoadingProfile] = React.useState(true);
+  const [remoteProfile, setRemoteProfile] = React.useState({ userId: null, data: null });
+  const [remoteProfileLoading, setRemoteProfileLoading] = React.useState(true);
 
   const { isFollowing, isFollower, handleFollowToggle, loading: followLoading } = useFollow(targetUserId);
 
@@ -51,22 +53,36 @@ export default function Profile() {
   };
 
   React.useEffect(() => {
-    const fetchProfile = async () => {
-      setLoadingProfile(true);
-      if (isOwnProfile && currentUser) {
-        setProfileUser(currentUser);
-      } else if (targetUserId) {
-        try {
-          const data = await getUserProfile(targetUserId);
-          setProfileUser(data);
-        } catch (err) {
-          console.error("Failed to load user profile:", err);
-        }
-      }
-      setLoadingProfile(false);
+    if (!targetUserId || isOwnProfile) {
+      setRemoteProfile({ userId: targetUserId, data: null });
+      setRemoteProfileLoading(false);
+      return;
+    }
+
+    let active = true;
+    setRemoteProfile({ userId: targetUserId, data: null });
+    setRemoteProfileLoading(true);
+
+    const unsubscribe = subscribeToUserProfile(targetUserId, (data) => {
+      if (!active) return;
+      setRemoteProfile({ userId: targetUserId, data });
+      setRemoteProfileLoading(false);
+    }, () => {
+      if (active) setRemoteProfileLoading(false);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
     };
-    if (targetUserId) fetchProfile();
-  }, [targetUserId, isOwnProfile, currentUser]);
+  }, [targetUserId, isOwnProfile]);
+
+  const profileUser = isOwnProfile
+    ? currentUser
+    : remoteProfile.userId === targetUserId ? remoteProfile.data : null;
+  const loadingProfile = isOwnProfile
+    ? !currentUser
+    : remoteProfile.userId !== targetUserId || remoteProfileLoading;
 
   // Real-time Firestore hooks — fetch for targetUserId
   const { posts: userPosts, loading: loadingUserPosts } = useUserPosts(targetUserId);
@@ -134,19 +150,19 @@ export default function Profile() {
 
   if (loadingProfile || !profileUser) {
     return (
-      <div className="flex justify-center items-center h-[calc(100vh-64px)] bg-slate-950">
-        <div className="w-10 h-10 border-4 border-cyan-500 border-t-transparent flex items-center justify-center rounded-full animate-spin shadow-[0_0_15px_rgba(34,211,238,0.5)]">
-        </div>
+      <div className="flex justify-center items-center h-[calc(100vh-64px)] bg-pink-100">
+        {/* <div className="w-10 h-10 border-4 border-cyan-500 border-t-transparent flex items-center justify-center rounded-full animate-spin shadow-[0_0_15px_rgba(34,211,238,0.5)]">
+        </div> */}
       </div>
     );
   }
 
   return (
-    <div className="-m-6 lg:-m-10  min-h-[calc(100vh-64px)] bg-white text-slate-800">
+    <div className="-m-6 lg:-m-10  min-h-[calc(100vh-64px)] bg-pink-100 text-slate-800">
       <div className="max-w-5xl mx-auto pb-20 animate-in fade-in duration-500">
         {/* Cover Image */}
-        <div className="h-48 md:h-72 w-full relative rounded-b-3xl overflow-hidden group">
-          <img src={profile.coverImage} alt="Cover" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+        <div className="mt-2 h-48  md:h-72 w-full relative rounded-b-3xl overflow-hidden group">
+          <img src={profile.coverImage} alt="Cover" className="mt-2 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/40 to-transparent"></div>
           {/* Animated Cyberpunk Overlay */}
           <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>
@@ -226,14 +242,14 @@ export default function Profile() {
             <div className="flex gap-8 justify-center sm:justify-start pt-2">
                <div className="flex flex-col items-center sm:items-start group">
                  <span className="text-xl sm:text-2xl font-bold text-blue-600 group-hover:text-cyan-400 transition-colors uppercase tracking-tight">{profile.stats.posts}</span>
-                 <span className="text-xs sm:text-sm text-slate-500 uppercase tracking-widest font-semibold">Quests</span>
+                 <span className="text-xs sm:text-sm text-slate-500 uppercase tracking-widest font-semibold">Posts</span>
                </div>
                <div 
                  onClick={() => profileUser?.followers?.length > 0 && setFollowListType('followers')}
                  className={`flex flex-col items-center sm:items-start group ${profileUser?.followers?.length > 0 ? 'cursor-pointer' : ''}`}
                >
-                 <span className="text-xl sm:text-2xl font-bold text-blue-600 group-hover:text-purple-400 transition-colors uppercase tracking-tight">{profile.stats.followers}</span>
-                 <span className="text-xs sm:text-sm text-slate-500 uppercase tracking-widest font-semibold">Allies</span>
+                 <span className="text-xl sm:text-2xl font-bold  text-blue-600 group-hover:text-purple-400 transition-colors uppercase tracking-tight">{profile.stats.followers}</span>
+                 <span className="text-xs sm:text-sm text-slate-500 uppercase tracking-widest font-semibold">Follower</span>
                </div>
                <div 
                  onClick={() => profileUser?.following?.length > 0 && setFollowListType('following')}
@@ -303,7 +319,7 @@ export default function Profile() {
                   <Icon size={18} className={isActive ? 'drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]' : ''} />
                   <span className="hidden sm:block uppercase tracking-widest text-sm">{tab.label}</span>
                   {isActive && (
-                    <motion.div
+                    <MotionDiv
                       layoutId="activeProfileTab"
                       className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-cyan-500 to-purple-500 shadow-[0_-2px_15px_rgba(34,211,238,0.6)]"
                       initial={false}
@@ -344,19 +360,21 @@ export default function Profile() {
               loading={loadingTaggedPosts}
               emptyStateIcon={Tag}
               emptyStateTitle="No Tags Here"
-              emptyStateMessage="When your allies tag you in their photos, they'll appear here."
+              emptyStateMessage="When your friends tag you in their photos, they'll appear here."
             />
           )}
         </div>
       </div>
       
-      <EditProfileModal 
-        isOpen={isEditModalOpen} 
-        onClose={() => setIsEditModalOpen(false)} 
-        profile={profile} 
-        onSave={handleSaveProfile}
-        isSaving={isSaving}
-      />
+      {isEditModalOpen && (
+        <EditProfileModal
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          profile={profile}
+          onSave={handleSaveProfile}
+          isSaving={isSaving}
+        />
+      )}
 
       <FollowListModal 
         isOpen={followListType !== null}

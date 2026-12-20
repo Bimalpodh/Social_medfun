@@ -3,10 +3,12 @@ import { createPortal } from "react-dom";
 import { X, Image as ImageIcon, Smile, Send, Loader2 } from "lucide-react";
 import EmojiPicker from "emoji-picker-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAuth } from "../../hooks/useAuth.jsx";
+import { useAuth } from "../../hooks/useAuth";
 import { uploadMedia } from "../../services/cloudinary";
 import { createPost } from "../../services/postService";
 import { getAvatarFallback } from "../../services/userService";
+
+const MotionDiv = motion.div;
 
 export default function CreatePostModal({ isOpen, onClose }) {
   const { currentUser } = useAuth();
@@ -126,7 +128,7 @@ export default function CreatePostModal({ isOpen, onClose }) {
             background-color: rgba(203, 213, 225, 0.8);
           }
         `}</style>
-        <motion.div
+        <MotionDiv
           initial={{ opacity: 0, scale: 0.9, y: 30 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 30 }}
@@ -181,7 +183,7 @@ export default function CreatePostModal({ isOpen, onClose }) {
             {/* Image/Video Preview Area */}
             <AnimatePresence>
               {previewUrl && (
-                <motion.div 
+                <MotionDiv
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
@@ -208,7 +210,7 @@ export default function CreatePostModal({ isOpen, onClose }) {
                       <X className="w-4 h-4 text-white" />
                     </button>
                   )}
-                </motion.div>
+                </MotionDiv>
               )}
             </AnimatePresence>
           </div>
@@ -269,7 +271,7 @@ export default function CreatePostModal({ isOpen, onClose }) {
           {/* Right Side: Emoji Picker */}
           <AnimatePresence>
             {showEmojiPicker && (
-              <motion.div
+              <MotionDiv
                 ref={pickerContainerRef}
                 initial={{ width: 0, opacity: 0 }}
                 animate={{ width: 320, opacity: 1 }}
@@ -288,10 +290,10 @@ export default function CreatePostModal({ isOpen, onClose }) {
                     style={{ border: 'none', borderRadius: 0 }}
                   />
                 </div>
-              </motion.div>
+              </MotionDiv>
             )}
           </AnimatePresence>
-        </motion.div>
+        </MotionDiv>
       </div>
     </AnimatePresence>
   );

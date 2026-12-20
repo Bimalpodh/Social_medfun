@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Bell, Moon, Shield, Key, LogOut, Settings as SettingsIcon } from 'lucide-react';
 import ToggleSwitch from '../components/Settings/ToggleSwitch';
-import { useAuth } from '../hooks/useAuth.jsx';
+import { useAuth } from '../hooks/useAuth';
 
 export default function Settings() {
   const { logout } = useAuth();

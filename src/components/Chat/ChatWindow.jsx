@@ -3,12 +3,15 @@ import { Send, ArrowLeft, Phone, Video, Info, Smile, Mic, Image as ImageIcon } f
 import { motion } from 'framer-motion';
 import { useMessages } from '../../hooks/useMessages';
 import { useAuth } from '../../hooks/useAuth';
-import { sendMessage } from '../../services/chatService';
+import { markChatRead, sendMessage } from '../../services/chatService';
 import { getAvatarFallback } from '../../services/userService';
+
+const MotionDiv = motion.div;
 
 export default function ChatWindow({ activeChat, onClose }) {
   const { currentUser } = useAuth();
-  const { messages, loading: messagesLoading } = useMessages(activeChat?.id);
+  const currentUserId = currentUser?.id || currentUser?.uid;
+  const { messages } = useMessages(activeChat?.id, currentUserId);
   const [messageInput, setMessageInput] = useState("");
   const scrollRef = useRef(null);
 
@@ -19,6 +22,15 @@ export default function ChatWindow({ activeChat, onClose }) {
     }
   }, [messages]);
 
+  const unreadCount = activeChat?.unreadCount?.[currentUserId] || 0;
+  useEffect(() => {
+    if (!activeChat?.id || !currentUserId || unreadCount === 0) return;
+
+    markChatRead(activeChat.id, currentUserId).catch((error) => {
+      console.error("Failed to mark conversation as read:", error);
+    });
+  }, [activeChat?.id, currentUserId, unreadCount]);
+
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (!messageInput.trim() || !activeChat || !currentUser) return;
@@ -27,7 +39,13 @@ export default function ChatWindow({ activeChat, onClose }) {
     setMessageInput(""); // Clear immediately for snappy feel
 
     try {
-      await sendMessage(activeChat.id, currentUser.id || currentUser.uid, text);
+      await sendMessage(
+        activeChat.id,
+        currentUserId,
+        text,
+        {},
+        activeChat.participants
+      );
     } catch (error) {
       console.error("Failed to send transmission:", error);
       // Optional: show error toast or revert messageInput
@@ -99,12 +117,12 @@ export default function ChatWindow({ activeChat, onClose }) {
         ref={scrollRef}
         className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar z-10"
       >
-        {messages.map((msg, index) => {
+        {messages.map((msg) => {
           const isMe = msg.senderId === (currentUser?.id || currentUser?.uid);
           const msgTime = msg.createdAt?.toDate ? msg.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Sending...";
           
           return (
-            <motion.div 
+            <MotionDiv
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.2 }}
@@ -130,7 +148,7 @@ export default function ChatWindow({ activeChat, onClose }) {
                 </div>
                 <span className="text-[10px] text-slate-500 mt-1 px-1">{msgTime}</span>
               </div>
-            </motion.div>
+            </MotionDiv>
           );
         })}
       </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 
 const MOCK_DB_TAGGED = [
   { 
@@ -16,18 +16,10 @@ const MOCK_DB_TAGGED = [
 ];
 
 export function useTaggedPosts(userId = 'user_1') {
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const posts = useMemo(
+    () => MOCK_DB_TAGGED.filter(t => !userId || t.taggedUserId === userId).map(t => t.post),
+    [userId]
+  );
 
-  useEffect(() => {
-    // Simulate Firebase fetch
-    setLoading(true);
-    setTimeout(() => {
-      const tagged = MOCK_DB_TAGGED.filter(t => !userId || t.taggedUserId === userId).map(t => t.post);
-      setPosts(tagged);
-      setLoading(false);
-    }, 400);
-  }, [userId]);
-
-  return { posts, loading };
+  return { posts, loading: false };
 }

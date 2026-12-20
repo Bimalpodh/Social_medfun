@@ -1,5 +1,5 @@
 import { db } from "./firebase";
-import { doc, runTransaction } from "firebase/firestore";
+import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 
 const USERS_COLLECTION = "users";
 
@@ -15,6 +15,7 @@ export const followUser = async (currentUserId, targetUserId) => {
 
   const currentUserRef = doc(db, USERS_COLLECTION, currentUserId);
   const targetUserRef = doc(db, USERS_COLLECTION, targetUserId);
+  const notificationRef = doc(collection(db, USERS_COLLECTION, targetUserId, "notifications"));
 
   try {
     await runTransaction(db, async (transaction) => {
@@ -49,6 +50,18 @@ export const followUser = async (currentUserId, targetUserId) => {
         followers: targetUserFollowers,
         followersCount: targetUserFollowers.length
       });
+
+      const notification = {
+        actorId: currentUserId,
+        user: currentUserData.username || currentUserData.name || "Someone",
+        action: "started following you",
+        type: "follow",
+        read: false,
+        createdAt: serverTimestamp()
+      };
+      const avatar = currentUserData.profileImage || currentUserData.avatar;
+      if (avatar) notification.avatar = avatar;
+      transaction.set(notificationRef, notification);
     });
 
     console.log(`User ${currentUserId} followed ${targetUserId} successfully.`);

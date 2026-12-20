@@ -25,17 +25,18 @@ export const deleteComment = async (commentId, postId) => {
     const postRef = doc(db, POSTS_COLLECTION, postId);
 
     await runTransaction(db, async (transaction) => {
-      // 1. In a transaction, ALL reads must execute before ALL writes
-      const postDoc = await transaction.get(postRef);
+      const [postDoc, commentDoc] = await Promise.all([
+        transaction.get(postRef),
+        transaction.get(commentRef)
+      ]);
       if (!postDoc.exists()) {
         throw new Error("Post does not exist!");
       }
+      if (!commentDoc.exists()) return;
 
-      // 2. Safely calculate the new count, preventing negatives
       const currentCount = postDoc.data().commentsCount || 0;
       const newCount = Math.max(0, currentCount - 1);
 
-      // 3. Execute writes
       transaction.delete(commentRef);
       transaction.update(postRef, {
         commentsCount: newCount

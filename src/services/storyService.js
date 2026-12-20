@@ -1,59 +1,50 @@
-import { db } from './firebase';
-import { 
-  collection, 
-  addDoc, 
-  serverTimestamp, 
-  query, 
-  where, 
-  getDocs,
-  deleteDoc,
-  doc,
-  Timestamp 
-} from 'firebase/firestore';
+import { auth, functions } from './firebase';
+import { httpsCallable } from 'firebase/functions';
 import { uploadMedia } from './cloudinary';
 
-/**
- * Uploads a story to Cloudinary and saves metadata to Firestore.
- */
+const MAX_STORY_FILE_SIZE = 15 * 1024 * 1024;
+const STORY_MEDIA_TYPES = ['image', 'video'];
+const callPrepareStoryUpload = httpsCallable(functions, 'prepareStoryUpload');
+const callCreateStory = httpsCallable(functions, 'createStory');
+const callDeleteStory = httpsCallable(functions, 'deleteStory');
+
 export const uploadStory = async (currentUser, file) => {
-  if (!currentUser || !file) throw new Error("Missing user or file");
+  const authenticatedUser = auth.currentUser;
+  const userId = authenticatedUser?.uid;
+  if (!userId || !currentUser || (currentUser.id || currentUser.uid) !== userId) {
+    throw new Error("Sign in again before uploading a story.");
+  }
+  if (!file || !STORY_MEDIA_TYPES.includes(file.type.split('/')[0])) {
+    throw new Error("Choose a supported image or video file.");
+  }
+  if (file.size > MAX_STORY_FILE_SIZE) {
+    throw new Error("Story files must be 15 MB or smaller.");
+  }
 
-  // 1. Upload to Cloudinary
-  const result = await uploadMedia(file);
-  if (!result || !result.url) throw new Error("Media capture failed.");
+  const storyId = crypto.randomUUID();
+  const mediaType = file.type.split('/')[0];
+  const publicId = `stories/${userId}/${storyId}`;
 
-  const mediaUrl = result.url; // Use the direct string URL
-  const resourceType = result.type;
+  await callPrepareStoryUpload({ storyId, publicId, mediaType });
 
-  // 2. Set Expiration (24 hours from now)
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const result = await uploadMedia(file, { publicId });
+  if (!result?.url || !result.public_id || result.public_id !== publicId || result.type !== mediaType) {
+    throw new Error("The media upload did not return valid story details.");
+  }
 
-  // 3. Save to Firestore
-  const storyData = {
-    userId: currentUser.id || currentUser.uid,
-    username: currentUser.username,
-    avatar: currentUser.avatar || currentUser.profileImage || null,
-    mediaUrl,
-    mediaType: resourceType,
-    publicId: result.public_id,
-    createdAt: serverTimestamp(),
-    expiresAt: Timestamp.fromDate(expiresAt),
-    seenBy: []
-  };
-
-  const docRef = await addDoc(collection(db, 'stories'), storyData);
-  return docRef.id;
+  const { data } = await callCreateStory({
+    storyId,
+    publicId,
+    mediaUrl: result.url,
+    mediaType
+  });
+  return data.storyId;
 };
 
-/**
- * Deletes a story from Firestore.
- */
 export const deleteStory = async (storyId) => {
-  if (!storyId) return;
-  const docRef = doc(db, 'stories', storyId);
-  await deleteDoc(docRef);
-  return true;
+  if (!storyId) throw new Error("A story ID is required.");
+  const { data } = await callDeleteStory({ storyId });
+  return data.deleted;
 };
 
 /**

@@ -8,17 +8,18 @@ import { getUsersByIds } from '../services/userService';
  * @param {string} userId - The ID of the current user
  */
 export function useChats(userId) {
-  const [chats, setChats] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [chatState, setChatState] = useState({
+    userId: null,
+    chats: [],
+    loading: true,
+    error: null
+  });
 
   useEffect(() => {
-    if (!userId) {
-      setChats([]);
-      setLoading(false);
-      return;
-    }
+    if (!userId) return undefined;
 
+    let active = true;
+    let snapshotVersion = 0;
     const chatsRef = collection(db, 'chats');
     const q = query(
       chatsRef, 
@@ -27,6 +28,8 @@ export function useChats(userId) {
     );
 
     const unsubscribe = onSnapshot(q, async (snapshot) => {
+      const currentVersion = ++snapshotVersion;
+
       try {
         const chatData = [];
         const otherParticipantIds = new Set();
@@ -47,26 +50,44 @@ export function useChats(userId) {
             ...chat,
             user: profileMap[chat.otherId] || { name: 'Unknown User', avatar: '' }
           }));
-          
-          setChats(enrichedChats);
+
+          if (!active || currentVersion !== snapshotVersion) return;
+          setChatState({ userId, chats: enrichedChats, loading: false, error: null });
         } else {
-          setChats(chatData);
+          if (!active || currentVersion !== snapshotVersion) return;
+          setChatState({ userId, chats: chatData, loading: false, error: null });
         }
-        
-        setLoading(false);
       } catch (err) {
+        if (!active || currentVersion !== snapshotVersion) return;
         console.error("Error enrichment chats:", err);
-        setError("Failed to load chat details.");
-        setLoading(false);
+        setChatState({
+          userId,
+          chats: [],
+          loading: false,
+          error: "Failed to load chat details."
+        });
       }
     }, (err) => {
+      if (!active) return;
       console.error("useChats listener error:", err);
-      setError("Failed to sync chats.");
-      setLoading(false);
+      setChatState({
+        userId,
+        chats: [],
+        loading: false,
+        error: "Failed to sync chats."
+      });
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [userId]);
 
-  return { chats, loading, error };
+  if (!userId) return { chats: [], loading: false, error: null };
+  if (chatState.userId !== userId) {
+    return { chats: [], loading: true, error: null };
+  }
+
+  return chatState;
 }

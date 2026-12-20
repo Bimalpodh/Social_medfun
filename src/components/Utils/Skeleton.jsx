@@ -1,6 +1,8 @@
 import React from "react";
 import { motion } from "framer-motion";
 
+const MotionDiv = motion.div;
+
 /**
  * Premium Shimmer Skeleton Component
  * Matches the gaming/cyberpunk aesthetic of SocialMedfun.
@@ -11,7 +13,7 @@ export const Skeleton = ({ className, width, height, rounded = "rounded-xl" }) =
       className={`relative overflow-hidden bg-slate-800/40 ${rounded} ${className}`}
       style={{ width, height }}
     >
-      <motion.div
+      <MotionDiv
         className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-400/10 to-transparent"
         animate={{
           x: ["-100%", "100%"],

@@ -1,6 +1,6 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { followUser, unfollowUser } from '../services/followService';
-import { useAuth } from './useAuth.jsx'; // Assuming this provides the realtime currentUser
+import { useAuth } from './useAuth';
 
 export function useFollow(targetUserId) {
   const { currentUser } = useAuth();

@@ -1,14 +1,16 @@
-import React, { useCallback, useMemo, useState, useEffect } from "react";
+import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 import { Heart, MessageSquare, Share2, Bookmark, Send } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSavedPosts } from "../../hooks/useSavedPosts";
-import { useAuth } from "../../hooks/useAuth.jsx";
+import { useAuth } from "../../hooks/useAuth";
 import { likePost, addComment, subscribeToComments } from "../../services/postService";
 import CommentItem from "./CommentItem";
 import { useModal } from "../../hooks/useModal";
 import MediaModal from "./MediaModal";
 import { getAvatarFallback } from "../../services/userService";
+
+const MotionDiv = motion.div;
 
 function PostCard({ post }) {
   const { currentUser } = useAuth();
@@ -23,6 +25,8 @@ function PostCard({ post }) {
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const [newComment, setNewComment] = useState("");
   const [isPostingComment, setIsPostingComment] = useState(false);
+  const [isLiking, setIsLiking] = useState(false);
+  const likePending = useRef(false);
   
   const [comments, setComments] = useState([]);
 
@@ -39,11 +43,17 @@ function PostCard({ post }) {
   }, [isCommentsOpen, post.id]);
 
   const onToggleLike = useCallback(async () => {
-    if (!currentUser) return;
+    if (!currentUser || likePending.current) return;
+
+    likePending.current = true;
+    setIsLiking(true);
     try {
       await likePost(post.id, currentUser.id || currentUser.uid, isLiked);
     } catch (e) {
       console.error("Failed to toggle like:", e);
+    } finally {
+      likePending.current = false;
+      setIsLiking(false);
     }
   }, [post.id, currentUser, isLiked]);
 
@@ -72,11 +82,6 @@ function PostCard({ post }) {
       setIsPostingComment(false);
     }
   }, [newComment, currentUser, post.id, isPostingComment]);
-
-  const toggleCommentLike = useCallback((commentId) => {
-    // Phase 4 only requested likePost and addComment, but we can log this for now
-    console.log("Toggle comment like:", commentId);
-  }, []);
 
   const onShare = useCallback(() => {
     console.log("share", post.id);
@@ -166,31 +171,34 @@ function PostCard({ post }) {
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                aria-label={isLiked ? "Unlike post" : "Like post"}
                 aria-pressed={isLiked}
                 onClick={onToggleLike}
+                disabled={isLiking || !currentUser}
                 className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold transition-all duration-300 focus:outline-none border ${
                   isLiked
-                    ? "bg-rose-500/10 text-rose-500 border-rose-500/30 shadow-[0_0_10px_rgba(244,63,94,0.2)]"
-                    : "text-slate-400 hover:bg-slate-800 hover:text-rose-400 border-transparent hover:border-slate-700 hover:shadow-[0_0_8px_rgba(244,63,94,0.1)]"
+                    ? "bg-[#d6b77a]/10 text-[#d6b77a] border-[#d6b77a]/30"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-[#d6b77a] border-transparent hover:border-slate-700"
                 }`}
               >
-                <motion.div
+                <MotionDiv
                   initial={false}
                   animate={isLiked ? { scale: [1, 1.2, 1] } : { scale: 1 }}
                   transition={{ duration: 0.3 }}
                 >
-                  <Heart className={`w-4 h-4 ${isLiked ? "text-rose-600 fill-rose-600" : "text-slate-500"}`} />
-                </motion.div>
+                  <Heart className={`w-4 h-4 ${isLiked ? "text-[#d6b77a] fill-[#d6b77a]" : "text-slate-500"}`} />
+                </MotionDiv>
                 <span className="hidden sm:inline">{likesCount}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onCommentToggle}
+                aria-label={isCommentsOpen ? "Close comments" : "View comments"}
                 className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none border ${
                   isCommentsOpen 
-                  ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/30 shadow-[0_0_10px_rgba(34,211,238,0.2)]" 
-                  : "text-slate-400 border-transparent hover:bg-slate-800 hover:text-cyan-400 hover:border-cyan-500/20 hover:shadow-[0_0_8px_rgba(34,211,238,0.1)]"
+                  ? "bg-[#d6b77a]/10 text-[#d6b77a] border-[#d6b77a]/30"
+                  : "text-slate-400 border-transparent hover:bg-slate-800 hover:text-[#d6b77a] hover:border-[#d6b77a]/20"
                 }`}
               >
                 <MessageSquare className={`w-4 h-4 transition-colors ${isCommentsOpen ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400'}`} />
@@ -200,7 +208,8 @@ function PostCard({ post }) {
               <button
                 type="button"
                 onClick={onShare}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold text-slate-400 border border-transparent transition-all duration-300 hover:bg-slate-800 hover:text-green-400 hover:border-green-500/20 hover:scale-105 active:scale-95 focus:outline-none hover:shadow-[0_0_10px_rgba(74,222,128,0.1)]"
+                aria-label="Share post"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold text-slate-400 border border-transparent transition-all duration-300 hover:bg-slate-800 hover:text-[#d6b77a] hover:border-[#d6b77a]/20 hover:scale-105 active:scale-95 focus:outline-none"
               >
                 <Share2 className="w-4 h-4 text-slate-400 group-hover:text-green-400" />
                 <span className="hidden sm:inline">Share</span>
@@ -211,6 +220,8 @@ function PostCard({ post }) {
             <button
               type="button"
               onClick={() => toggleSave(post.id)}
+              aria-label={saved ? "Remove from saved posts" : "Save post"}
+              aria-pressed={saved}
               className={`p-2 rounded-full transition-all duration-300 hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-amber-500/50 border border-transparent ${
                 saved 
                   ? "text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" 
@@ -226,7 +237,7 @@ function PostCard({ post }) {
       {/* Expandable Comments Section */}
       <AnimatePresence>
         {isCommentsOpen && (
-          <motion.div
+          <MotionDiv
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -269,6 +280,8 @@ function PostCard({ post }) {
                     <button 
                       type="submit"
                       disabled={!newComment.trim()}
+                      aria-label="Post comment"
+                      title="Post comment"
                       className="absolute right-1.5 top-1.5 p-1.5 rounded-full text-cyan-500 hover:bg-cyan-500/10 hover:shadow-[0_0_8px_rgba(34,211,238,0.4)] transition-all disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:shadow-none"
                     >
                       <Send className="w-3.5 h-3.5" />
@@ -276,7 +289,7 @@ function PostCard({ post }) {
                   </div>
               </form>
             </div>
-          </motion.div>
+          </MotionDiv>
         )}
       </AnimatePresence>
       {/* Modal Viewer */}

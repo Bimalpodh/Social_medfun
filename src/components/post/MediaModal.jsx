@@ -5,19 +5,18 @@ import { motion, AnimatePresence } from "framer-motion";
 import { formatDistanceToNowStrict } from "date-fns";
 import { getAvatarFallback } from "../../services/userService";
 
+const MotionDiv = motion.div;
+const MotionVideo = motion.video;
+const MotionImg = motion.img;
+const MotionButton = motion.button;
+
 export default function MediaModal({ isOpen, onClose, post }) {
   const videoRef = useRef(null);
   const heartTimeoutRef = useRef(null);
   const lastTapRef = useRef(0);
   
-  const [mounted, setMounted] = useState(false);
   const [liked, setLiked] = useState(false);
   const [showHeartBurst, setShowHeartBurst] = useState(false);
-
-  // Mount check for safe SSR/Next.js portal usage
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Scroll lock & pause video on close
   useEffect(() => {
@@ -61,7 +60,7 @@ export default function MediaModal({ isOpen, onClose, post }) {
     }
   }, [post?.createdAt]);
 
-  if (!mounted || !post) return null;
+  if (!post) return null;
 
   const authorAvatar = post?.userAvatar || post?.author?.avatar || getAvatarFallback(post?.username || post?.userId);
   const authorName = post?.username || post?.author?.name || "Player";
@@ -73,7 +72,7 @@ export default function MediaModal({ isOpen, onClose, post }) {
         <div className="fixed inset-0 z-[99999] flex flex-col items-center justify-center pointer-events-none md:p-6 xl:p-10">
           
           {/* ── Backdrop ── */}
-          <motion.div
+          <MotionDiv
             key="modal-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -84,7 +83,7 @@ export default function MediaModal({ isOpen, onClose, post }) {
           />
 
           {/* ── Unified Layout Container ── */}
-          <motion.div
+          <MotionDiv
             key="modal-content"
             initial={{ opacity: 0, scale: 0.96, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -111,7 +110,7 @@ export default function MediaModal({ isOpen, onClose, post }) {
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(34,211,238,0.06)_0%,transparent_70%)] pointer-events-none z-[1]" />
 
               {post.mediaType === "video" ? (
-                <motion.video
+                <MotionVideo
                   ref={videoRef}
                   src={post.mediaUrl}
                   controls
@@ -123,7 +122,7 @@ export default function MediaModal({ isOpen, onClose, post }) {
                   className="w-full h-full object-contain z-[2] relative"
                 />
               ) : (
-                <motion.img
+                <MotionImg
                   src={post.mediaUrl}
                   alt={post.caption || "Media"}
                   initial={{ scale: 1.02 }}
@@ -141,7 +140,7 @@ export default function MediaModal({ isOpen, onClose, post }) {
               {/* Heart Burst */}
               <AnimatePresence>
                 {showHeartBurst && (
-                  <motion.div
+                  <MotionDiv
                     key="heart-burst"
                     initial={{ scale: 0.3, opacity: 1 }}
                     animate={{ scale: 1.8, opacity: 0 }}
@@ -150,7 +149,7 @@ export default function MediaModal({ isOpen, onClose, post }) {
                     className="absolute z-[10] pointer-events-none"
                   >
                     <Heart size={90} className="text-rose-500 fill-rose-500 drop-shadow-[0_0_30px_rgba(244,63,94,0.9)]" />
-                  </motion.div>
+                  </MotionDiv>
                 )}
               </AnimatePresence>
             </div>
@@ -212,27 +211,27 @@ export default function MediaModal({ isOpen, onClose, post }) {
               <div className="border-t border-white/[0.06] p-4 md:bg-black/20 pb-6 md:pb-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1 md:gap-2">
-                    <motion.button whileTap={{ scale: 0.85 }} onClick={() => setLiked(l => !l)} className={`p-2 rounded-full transition-all ${liked ? "text-rose-500" : "text-slate-300 md:hover:text-rose-400"}`}>
+                    <MotionButton whileTap={{ scale: 0.85 }} onClick={() => setLiked(l => !l)} className={`p-2 rounded-full transition-all ${liked ? "text-rose-500" : "text-slate-300 md:hover:text-rose-400"}`}>
                       <Heart size={24} className={liked ? "fill-rose-500 drop-shadow-[0_0_8px_rgba(244,63,94,0.8)]" : ""} />
-                    </motion.button>
+                    </MotionButton>
                     <span className="text-sm font-semibold text-white md:hidden mr-2">{likesCount}</span>
-                    <motion.button whileTap={{ scale: 0.85 }} className="p-2 rounded-full text-slate-300 md:hover:text-cyan-400 transition-colors">
+                    <MotionButton whileTap={{ scale: 0.85 }} className="p-2 rounded-full text-slate-300 md:hover:text-cyan-400 transition-colors">
                       <MessageSquare size={24} />
-                    </motion.button>
-                    <motion.button whileTap={{ scale: 0.85 }} className="p-2 rounded-full text-slate-300 md:hover:text-green-400 transition-colors">
+                    </MotionButton>
+                    <MotionButton whileTap={{ scale: 0.85 }} className="p-2 rounded-full text-slate-300 md:hover:text-green-400 transition-colors">
                       <Share2 size={22} />
-                    </motion.button>
+                    </MotionButton>
                   </div>
-                  <motion.button whileTap={{ scale: 0.85 }} className="p-2 rounded-full text-slate-300 md:hover:text-amber-400 transition-colors">
+                  <MotionButton whileTap={{ scale: 0.85 }} className="p-2 rounded-full text-slate-300 md:hover:text-amber-400 transition-colors">
                     <Bookmark size={22} />
-                  </motion.button>
+                  </MotionButton>
                 </div>
                 <p className="hidden md:block text-sm font-bold text-white px-2">
                   {likesCount.toLocaleString()} {likesCount === 1 ? "like" : "likes"}
                 </p>
               </div>
             </div>
-          </motion.div>
+          </MotionDiv>
         </div>
       )}
     </AnimatePresence>

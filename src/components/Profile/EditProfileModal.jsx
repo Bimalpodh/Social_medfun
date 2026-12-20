@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { X, Camera, User, AtSign, AlignLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const MotionDiv = motion.div;
+
 export default function EditProfileModal({ isOpen, onClose, profile, onSave, isSaving }) {
   const [formData, setFormData] = useState(profile);
   const [avatarFile, setAvatarFile] = useState(null);
@@ -10,9 +12,6 @@ export default function EditProfileModal({ isOpen, onClose, profile, onSave, isS
 
   useEffect(() => {
     if (isOpen) {
-      setFormData(profile);
-      setAvatarFile(null);
-      setCoverFile(null);
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "unset";
@@ -48,7 +47,7 @@ export default function EditProfileModal({ isOpen, onClose, profile, onSave, isS
   const modalContent = (
     <AnimatePresence>
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm">
-        <motion.div
+        <MotionDiv
            initial={{ opacity: 0, scale: 0.95, y: 20 }}
            animate={{ opacity: 1, scale: 1, y: 0 }}
            exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -188,7 +187,7 @@ export default function EditProfileModal({ isOpen, onClose, profile, onSave, isS
             </button>
           </div>
 
-        </motion.div>
+        </MotionDiv>
       </div>
     </AnimatePresence>
   );

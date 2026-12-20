@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from './useAuth';
 
@@ -11,8 +11,6 @@ export function useSearchUsers() {
 
   useEffect(() => {
     if (!currentUser) {
-      setChats([]);
-      setLoading(false);
       return;
     }
 
@@ -51,8 +49,8 @@ export function useSearchUsers() {
   return {
     searchQuery,
     setSearchQuery,
-    filteredChats,
-    allChats: chats,
-    loading
+    filteredChats: currentUser ? filteredChats : [],
+    allChats: currentUser ? chats : [],
+    loading: currentUser ? loading : false
   };
 }

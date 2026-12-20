@@ -1,7 +1,7 @@
 import React from 'react';
 import { Search, Edit } from 'lucide-react';
 
-export default function ChatList({ chats, loading, error, searchQuery, setSearchQuery, activeChatId, setActiveChatId }) {
+export default function ChatList({ chats, loading, error, searchQuery, setSearchQuery, activeChatId, setActiveChatId, currentUserId }) {
   return (
     <div className={`w-full sm:w-80 lg:w-96 flex flex-col border-r border-slate-800/60 bg-slate-900/50 backdrop-blur-md transition-all duration-300 ${activeChatId ? 'hidden sm:flex' : 'flex'}`}>
       {/* Header */}
@@ -9,7 +9,7 @@ export default function ChatList({ chats, loading, error, searchQuery, setSearch
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-bold text-white tracking-wide">Messages</h2>
           {/* We'll implement real unread counts in Step 8, showing placeholder for now */}
-          {chats.some(c => c.unreadCount?.[activeChatId] > 0) && (
+          {chats.some(c => c.unreadCount?.[currentUserId] > 0) && (
             <span className="bg-rose-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-[0_0_8px_rgba(244,63,94,0.6)]">!</span>
           )}
         </div>
@@ -48,6 +48,7 @@ export default function ChatList({ chats, loading, error, searchQuery, setSearch
         ) : (
           chats.map((chat) => {
             const lastTime = chat.updatedAt?.toDate ? chat.updatedAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
+            const unreadCount = chat.unreadCount?.[currentUserId] || 0;
             
             return (
               <div 
@@ -77,17 +78,17 @@ export default function ChatList({ chats, loading, error, searchQuery, setSearch
                     <h3 className={`text-sm font-bold truncate ${activeChatId === chat.id ? 'text-cyan-50' : 'text-slate-200'}`}>
                       {chat.user?.name}
                     </h3>
-                    <span className={`text-[10px] font-mono flex-shrink-0 ml-2 ${chat.unreadCount?.[activeChatId] > 0 ? 'text-cyan-400 font-bold' : 'text-slate-500'}`}>
+                    <span className={`text-[10px] font-mono flex-shrink-0 ml-2 ${unreadCount > 0 ? 'text-cyan-400 font-bold' : 'text-slate-500'}`}>
                       {lastTime}
                     </span>
                   </div>
                   <div className="flex justify-between items-center gap-2">
-                    <p className={`text-sm truncate ${chat.unreadCount?.[activeChatId] > 0 ? 'text-slate-300 font-semibold' : 'text-slate-500'}`}>
+                    <p className={`text-sm truncate ${unreadCount > 0 ? 'text-slate-300 font-semibold' : 'text-slate-500'}`}>
                       {chat.lastMessage || "Start a transmission..."}
                     </p>
-                    {chat.unreadCount?.[activeChatId] > 0 && (
+                    {unreadCount > 0 && (
                       <span className="w-5 h-5 flex-shrink-0 bg-cyan-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-[0_0_5px_rgba(34,211,238,0.5)]">
-                        {chat.unreadCount[activeChatId]}
+                        {unreadCount}
                       </span>
                     )}
                   </div>

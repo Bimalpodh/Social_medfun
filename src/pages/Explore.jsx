@@ -3,6 +3,8 @@ import { MessageSquare, Heart, Search, TrendingUp, Flame, Gamepad2, Play } from 
 import { motion } from "framer-motion";
 import { useExplorePosts } from "../hooks/useExplorePosts";
 
+const MotionDiv = motion.div;
+
 /**
  * Explore page (Gaming / Cyberpunk Edition)
  * - Renders a masonry-style grid of trending posts
@@ -18,10 +20,18 @@ const CATEGORIES = [
 ];
 
 export default function Explore() {
-  const { searchQuery, setSearchQuery, activeCategory, setActiveCategory, filteredPosts } = useExplorePosts();
+  const {
+    searchQuery,
+    setSearchQuery,
+    activeCategory,
+    setActiveCategory,
+    filteredPosts,
+    loading,
+    error
+  } = useExplorePosts();
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-whitw text-slate-800 -m-6 lg:-m-10 p-6 lg:p-10 relative overflow-hidden">
+    <div className="min-h-[calc(100vh-64px)] text-slate-800 -m-6 lg:-m-10 p-6 lg:p-10 relative overflow-hidden">
       
       {/* Background Cyber Texture */}
       <div className="absolute inset-0  opacity-10 pointer-events-none mix-blend-overlay z-0"></div>
@@ -29,12 +39,13 @@ export default function Explore() {
       <div className="max-w-6xl mx-auto pb-20 relative z-10 animate-in fade-in duration-500">
         
         {/* Header Section */}
-        <div className="mb-8 pt-4">
-          <h1 className="text-3xl md:text-5xl font-black text-cyan-800 tracking-tight flex items-center gap-3 drop-shadow-[0_0_15px_rgba(34,211,238,0.3)]">
-            Explore 
-            <span className="text-sm px-2 py-0.5 mt-2 rounded-md bg-purple-500/20 text-purple-600 border border-purple-500/30 uppercase font-mono tracking-widest shadow-[0_0_8px_rgba(168,85,247,0.3)]">Network</span>
+        <div className="app-page-heading mb-8 pt-4">
+          <p className="eyebrow">Find something lovely</p>
+          <h1 className="flex items-center gap-3">
+            Explore
+            <span className="mt-2 rounded-full border border-[#d6b77a]/30 bg-[#d6b77a]/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#d6b77a]">Discover</span>
           </h1>
-          <p className="text-cyan-400 text-sm md:text-base mt-2 font-medium">Discover trending content, new creators, and legendary drops across the net.</p>
+          <p>Discover new perspectives, creators, and moments from the community.</p>
         </div>
 
         {/* Search & Categories */}
@@ -77,7 +88,11 @@ export default function Explore() {
         </div>
 
         {/* Masonry Layout using CSS Columns */}
-        {filteredPosts.length === 0 ? (
+        {error ? (
+          <div className="py-12 text-center text-rose-500">{error}</div>
+        ) : loading ? (
+          <div className="py-12 text-center text-slate-500">Loading live posts...</div>
+        ) : filteredPosts.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 animate-in fade-in duration-500 text-center">
             <Search className="w-12 h-12 text-slate-600 mb-4" />
             <h3 className="text-xl font-bold text-white mb-2">No transmissions found</h3>
@@ -86,7 +101,7 @@ export default function Explore() {
         ) : (
           <div className="columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
             {filteredPosts.map((post, index) => (
-              <motion.div 
+              <MotionDiv
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, delay: (index % 10) * 0.05 }}
@@ -94,12 +109,20 @@ export default function Explore() {
                 className="group relative rounded-2xl overflow-hidden cursor-pointer break-inside-avoid bg-slate-900 border border-transparent hover:border-cyan-500/50 transition-all hover:shadow-[0_0_20px_rgba(34,211,238,0.2)]"
               >
                 {/* Image with zoom effect on hover */}
-                <img 
-                  src={post.image} 
-                  alt={post.caption} 
-                  loading="lazy"
-                  className={`w-full h-auto object-cover transition-transform duration-700 group-hover:scale-110 group-hover:rotate-1 ${post.aspect}`}
-                />
+                {post.mediaType === 'video' ? (
+                  <video
+                    src={post.image}
+                    preload="metadata"
+                    className={`w-full h-auto object-cover transition-transform duration-700 group-hover:scale-110 group-hover:rotate-1 ${post.aspect}`}
+                  />
+                ) : (
+                  <img
+                    src={post.image}
+                    alt={post.caption}
+                    loading="lazy"
+                    className={`w-full h-auto object-cover transition-transform duration-700 group-hover:scale-110 group-hover:rotate-1 ${post.aspect}`}
+                  />
+                )}
                 
                 {/* Dark overlay with stats that fades in on hover */}
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 sm:p-6 backdrop-blur-[1px]">
@@ -123,7 +146,7 @@ export default function Explore() {
                   </div>
   
                 </div>
-              </motion.div>
+              </MotionDiv>
             ))}
           </div>
         )}

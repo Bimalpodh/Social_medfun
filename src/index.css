@@ -1,11 +1,288 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap");
 @import "tailwindcss";
 
-@layer utilities {
-  .scrollbar-hide {
-    -ms-overflow-style: none; /* IE and Edge */
-    scrollbar-width: none; /* Firefox */
+:root {
+  font-family: "DM Sans", sans-serif;
+  color: #f7efe4;
+  background: #241a17;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+
+  --espresso: #241a17;
+  --mocha: #30231f;
+  --mocha-soft: #3b2923;
+  --mocha-mid: #594137;
+  --champagne: #d6b77a;
+  --champagne-light: #f1e4ca;
+  --amber: #b96532;
+  --ivory: #e8dccb;
+  --text-primary: #f7efe4;
+  --text-secondary: #d0bfae;
+  --text-muted: #ad9987;
+  --border: #5b4539;
+  --surface: rgba(48, 35, 31, 0.88);
+  --surface-raised: rgba(59, 41, 35, 0.92);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--espresso);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--text-primary);
+  background:
+    radial-gradient(ellipse at 86% 0%, rgba(185, 101, 50, 0.15), transparent 34rem),
+    radial-gradient(ellipse at 8% 38%, rgba(214, 183, 122, 0.055), transparent 38rem),
+    var(--espresso);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--espresso);
+  background: var(--champagne);
+}
+
+h1,
+h2,
+h3,
+.font-serif {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.app-topbar {
+  height: 68px;
+  background: rgba(36, 26, 23, 0.92) !important;
+  border-color: rgba(214, 183, 122, 0.19) !important;
+  box-shadow: 0 12px 35px rgba(20, 13, 11, 0.18);
+  backdrop-filter: blur(18px);
+}
+
+.app-topbar .brand-mark {
+  color: var(--champagne-light);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+.app-topbar .brand-mark span {
+  color: var(--champagne);
+}
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-sidebar {
+  width: 246px !important;
+  height: calc(100vh - 68px) !important;
+  top: 68px !important;
+  background: rgba(36, 26, 23, 0.92) !important;
+  border-color: rgba(214, 183, 122, 0.15) !important;
+}
+
+.app-sidebar .side-link {
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  letter-spacing: 0.015em;
+}
+
+.app-sidebar .side-link:hover {
+  color: var(--champagne-light);
+  background: rgba(214, 183, 122, 0.07);
+}
+
+.app-sidebar .side-link[aria-current="page"] {
+  color: var(--champagne-light);
+  background: rgba(214, 183, 122, 0.1);
+  border-color: rgba(214, 183, 122, 0.17);
+  box-shadow: inset 2px 0 0 var(--champagne);
+}
+
+.app-main {
+  min-height: calc(100vh - 68px);
+  background: transparent !important;
+}
+
+.app-page-heading {
+  margin-bottom: 1.55rem;
+}
+
+.app-page-heading .eyebrow {
+  color: var(--champagne);
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+}
+
+.app-page-heading h1 {
+  margin: 0.45rem 0 0;
+  color: var(--champagne-light);
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.app-page-heading p {
+  margin-top: 0.65rem;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
+.app-card {
+  border: 1px solid rgba(214, 183, 122, 0.16);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 16px 42px rgba(17, 11, 9, 0.16);
+}
+
+.app-auth-page {
+  background:
+    radial-gradient(ellipse at 72% 18%, rgba(185, 101, 50, 0.29), transparent 34rem),
+    radial-gradient(ellipse at 15% 82%, rgba(214, 183, 122, 0.12), transparent 28rem),
+    linear-gradient(135deg, #241a17, #30231f 56%, #3b2923);
+}
+
+/* Existing utility-heavy components share these palette translations. */
+.bg-pink-100,
+.bg-white,
+.bg-gray-200 {
+  background-color: var(--surface) !important;
+}
+
+.bg-white\/80 {
+  background-color: rgba(36, 26, 23, 0.92) !important;
+}
+
+.bg-slate-950 {
+  background-color: var(--espresso) !important;
+}
+
+.bg-slate-900 {
+  background-color: var(--mocha) !important;
+}
+
+.bg-slate-800 {
+  background-color: var(--mocha-soft) !important;
+}
+
+.border-gray-200,
+.border-gray-300,
+.border-slate-100,
+.border-slate-200,
+.border-slate-700,
+.border-slate-800 {
+  border-color: rgba(214, 183, 122, 0.17) !important;
+}
+
+.text-slate-950,
+.text-slate-900,
+.text-slate-800,
+.text-blue-900,
+.text-cyan-800,
+.text-cyan-700 {
+  color: var(--text-primary) !important;
+}
+
+.text-slate-600,
+.text-slate-500,
+.text-slate-400,
+.text-slate-300 {
+  color: var(--text-secondary) !important;
+}
+
+.text-cyan-500,
+.text-cyan-400,
+.text-emerald-500,
+.text-amber-400 {
+  color: var(--champagne) !important;
+}
+
+.bg-cyan-500,
+.bg-cyan-600,
+.bg-sky-600 {
+  color: var(--espresso) !important;
+  background-color: var(--champagne) !important;
+}
+
+input,
+textarea,
+select {
+  color: var(--text-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+@media (max-width: 767px) {
+  .app-sidebar {
+    display: none;
   }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none; /* Chrome, Safari and Opera */
+
+  .app-topbar {
+    height: 62px;
+  }
+
+  .app-main {
+    min-height: calc(100vh - 62px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

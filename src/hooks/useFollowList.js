@@ -6,38 +6,56 @@ import { getUsersByIds } from '../services/userService';
  * @param {Array} userIds - List of UIDs to fetch
  */
 export function useFollowList(userIds) {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [listState, setListState] = useState({
+    key: null,
+    users: [],
+    loading: true,
+    error: null
+  });
 
   // We stringify the userIds array to create a stable dependency.
   // This prevents infinite re-renders if the parent passes a new array reference [] on every render.
   const serializedIds = JSON.stringify(userIds || []);
 
   useEffect(() => {
+    let active = true;
     const fetchUsers = async () => {
       const ids = JSON.parse(serializedIds);
       
-      if (!ids || ids.length === 0) {
-        setUsers([]);
-        return;
-      }
+      if (!ids || ids.length === 0) return;
 
-      setLoading(true);
-      setError(null);
       try {
         const data = await getUsersByIds(ids);
-        setUsers(data);
+        if (active) {
+          setListState({
+            key: serializedIds,
+            users: data,
+            loading: false,
+            error: null
+          });
+        }
       } catch (err) {
+        if (!active) return;
         console.error("Failed to fetch follow list:", err);
-        setError("Failed to load users.");
-      } finally {
-        setLoading(false);
+        setListState({
+          key: serializedIds,
+          users: [],
+          loading: false,
+          error: "Failed to load users."
+        });
       }
     };
 
     fetchUsers();
+    return () => {
+      active = false;
+    };
   }, [serializedIds]);
 
-  return { users, loading, error };
+  const hasUsers = JSON.parse(serializedIds).length > 0;
+  const currentState = listState.key === serializedIds
+    ? listState
+    : { users: [], loading: hasUsers, error: null };
+
+  return currentState;
 }

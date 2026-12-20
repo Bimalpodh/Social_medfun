@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth.jsx';
-import { ShieldAlert, Lock, Mail, User, Zap } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
+import { Lock, Mail, User } from 'lucide-react';
 
 export default function Register() {
   const [name, setName] = useState('');
@@ -32,34 +32,25 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-20 pointer-events-none mix-blend-overlay"></div>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full blur-[120px] pointer-events-none"></div>
-      
-      <div className=" bg-cyan-800 backdrop-blur-xl border border-slate-700 p-8 sm:p-10 rounded-3xl w-full max-w-md relative z-10 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
+    <div className="app-auth-page min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+      <div className="app-card backdrop-blur-xl p-8 sm:p-10 rounded-3xl w-full max-w-md relative z-10">
         
-        {/* Animated Cyberpunk Logo Assembly */}
         <div className="flex flex-col items-center justify-center mb-6 relative">
           <div className="relative flex items-center justify-center">
-            {/* Spinning Outer Rings */}
-            <div className="absolute w-20 h-20 rounded-full border-t-2 border-r-2 border-purple-500 animate-[spin_3s_linear_infinite] shadow-[0_0_15px_rgba(168,85,247,0.5)]"></div>
-            <div className="absolute w-16 h-16 rounded-full border-b-2 border-l-2 border-rose-500 animate-[spin_2s_linear_infinite_reverse] shadow-[0_0_15px_rgba(244,63,94,0.5)]"></div>
-            
-            {/* Core Icon */}
-            <div className="w-14 h-14 rounded-full flex items-center justify-center relative z-10 shadow-[inset_0_0_15px_rgba(168,85,247,0.3)]">
-           <img src="./Social-Nest-Logo.png" className='rounded-full' alt="logo"  />
+            <div className="w-14 h-14 rounded-full border border-[#d6b77a]/40 bg-[#d6b77a]/10 flex items-center justify-center relative z-10">
+              <img src="./Social-Nest-Logo.png" className="rounded-full" alt="logo" />
             </div>
           </div>
           
           {/* Brand Name */}
-          <h1 className="text-4xl font-black mt-6 tracking-tighter bg-gradient-to-br from-emerald-300 via-lime-400 to-rose-200 bg-clip-text text-transparent drop-shadow-[0_0_15px_rgba(168,85,247,0.4)]">
-            SOCIAL<span className="text-white drop-shadow-[0_0_8px_rgba(255,0,205,0.3)]">NEST</span>
+          <h1 className="text-4xl font-medium mt-6 tracking-tight text-[#f1e4ca]">
+            Social <span className="text-[#d6b77a]">Medfun</span>
           </h1>
-          <div className="h-0.5 w-12 bg-purple-500 mt-4 shadow-[0_0_10px_rgba(168,85,247,0.8)]"></div>
+          <div className="h-px w-12 bg-[#d6b77a] mt-4"></div>
         </div>
         
-        <h2 className="text-2xl font-black text-white text-center tracking-tight mb-2 uppercase drop-shadow-[0_0_8px_rgba(168,85,247,0.5)]">Forge Your Avatar</h2>
-        <p className="text-purple-400/80 text-center text-sm font-medium mb-6 uppercase tracking-widest">Synthesize your identity and enter the leaderboard.</p>
+        <h2 className="text-2xl font-medium text-[#f1e4ca] text-center tracking-tight mb-2">Join the community</h2>
+        <p className="text-[#d0bfae] text-center text-sm font-medium mb-6">Create your profile and find your people.</p>
         
         {error && <div className="bg-rose-500/10 border border-rose-500 text-rose-500 p-3 rounded-lg text-sm mb-6 font-medium text-center">{error}</div>}
         
@@ -71,7 +62,7 @@ export default function Register() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-950/50 border border-slate-800 text-slate-200 placeholder-slate-500 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all font-medium"
+              className="w-full bg-[#241a17]/60 border border-[#5b4539] text-slate-200 placeholder-slate-500 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-[#d6b77a] focus:ring-1 focus:ring-[#d6b77a] transition-all font-medium"
               placeholder="Display Name"
             />
           </div>
@@ -83,7 +74,7 @@ export default function Register() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-slate-950/50 border border-slate-800 text-slate-200 placeholder-slate-500 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all font-medium"
+              className="w-full bg-[#241a17]/60 border border-[#5b4539] text-slate-200 placeholder-slate-500 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-[#d6b77a] focus:ring-1 focus:ring-[#d6b77a] transition-all font-medium"
               placeholder="Email Address"
             />
           </div>
@@ -95,7 +86,7 @@ export default function Register() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-slate-950/50 border border-slate-800 text-slate-200 placeholder-slate-500 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all font-medium"
+              className="w-full bg-[#241a17]/60 border border-[#5b4539] text-slate-200 placeholder-slate-500 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-[#d6b77a] focus:ring-1 focus:ring-[#d6b77a] transition-all font-medium"
               placeholder="Password"
             />
           </div>
@@ -107,21 +98,21 @@ export default function Register() {
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full bg-slate-950/50 border border-slate-800 text-slate-200 placeholder-slate-500 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all font-medium"
+              className="w-full bg-[#241a17]/60 border border-[#5b4539] text-slate-200 placeholder-slate-500 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-[#d6b77a] focus:ring-1 focus:ring-[#d6b77a] transition-all font-medium"
               placeholder="Confirm Password"
             />
           </div>
           
           <button 
             disabled={loading}
-            className="w-full bg-emerald-500 hover:bg-emerald-400 text-white font-black tracking-widest uppercase py-3 rounded-xl transition-all mt-2 shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:shadow-[0_0_25px_rgba(168,85,247,0.6)] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-[#d6b77a] hover:bg-[#f1e4ca] text-[#241a17] font-semibold py-3 rounded-xl transition-all mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Compiling DNA...' : 'Initialize Player'}
+            {loading ? 'Creating account...' : 'Create account'}
           </button>
         </form>
         
-        <p className="text-center text-slate-400 mt-8 text-sm font-medium">
-          Already in the database? <Link to="/login" className="text-purple-400 hover:text-purple-300 font-bold ml-1 hover:underline uppercase tracking-wide">Log In</Link>
+        <p className="text-center text-slate-300 mt-8 text-sm font-medium">
+          Already a member? <Link to="/login" className="text-[#d6b77a] hover:text-[#f1e4ca] font-bold ml-1 hover:underline">Log in</Link>
         </p>
       </div>
     </div>

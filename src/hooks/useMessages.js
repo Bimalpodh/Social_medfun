@@ -6,36 +6,58 @@ import { db } from '../services/firebase';
  * Hook to listen to messages in a specific chat
  * @param {string} chatId - The ID of the chat document
  */
-export function useMessages(chatId) {
-  const [messages, setMessages] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+export function useMessages(chatId, userId) {
+  const [messageState, setMessageState] = useState({
+    key: null,
+    messages: [],
+    loading: true,
+    error: null
+  });
+  const subscriptionKey = chatId && userId ? `${userId}:${chatId}` : null;
 
   useEffect(() => {
-    if (!chatId) {
-      setMessages([]);
-      setLoading(false);
-      return;
-    }
+    if (!subscriptionKey) return undefined;
 
+    let active = true;
     const messagesRef = collection(db, 'chats', chatId, 'messages');
-    const q = query(messagesRef, orderBy('createdAt', 'asc'), limit(100));
+    const q = query(messagesRef, orderBy('createdAt', 'desc'), limit(100));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const msgs = [];
-      snapshot.forEach((doc) => {
-        msgs.push({ id: doc.id, ...doc.data() });
+      if (!active) return;
+      const msgs = snapshot.docs.map((messageDoc) => ({
+        id: messageDoc.id,
+        ...messageDoc.data({ serverTimestamps: 'estimate' })
+      })).reverse();
+      setMessageState({
+        key: subscriptionKey,
+        messages: msgs,
+        loading: false,
+        error: null
       });
-      setMessages(msgs);
-      setLoading(false);
     }, (err) => {
+      if (!active) return;
       console.error("useMessages listener error:", err);
-      setError("Failed to sync messages.");
-      setLoading(false);
+      setMessageState({
+        key: subscriptionKey,
+        messages: [],
+        loading: false,
+        error: "Failed to sync messages."
+      });
     });
 
-    return () => unsubscribe();
-  }, [chatId]);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [chatId, subscriptionKey]);
 
-  return { messages, loading, error };
+  if (!subscriptionKey) {
+    return { messages: [], loading: false, error: null };
+  }
+
+  if (messageState.key !== subscriptionKey) {
+    return { messages: [], loading: true, error: null };
+  }
+
+  return messageState;
 }

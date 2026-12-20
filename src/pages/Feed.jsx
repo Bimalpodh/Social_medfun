@@ -20,7 +20,21 @@ export default function Feed() {
   }, [inView, hasMore, loading, loadingMore, loadMore]);
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-20">
+    <div className="max-w-3xl mx-auto space-y-6 pb-20 ">
+      <header className="app-page-heading px-1 pt-2">
+        <p className="eyebrow">A creative community</p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1>A little space to share.</h1>
+            <p>Good things happen when we slow down and notice.</p>
+          </div>
+          <span className="hidden sm:inline-flex items-center gap-2 pb-1 text-xs uppercase tracking-[0.18em] text-[#ad9987]">
+            <span className="h-px w-8 bg-[#d6b77a]/60" />
+            Your daily edit
+          </span>
+        </div>
+      </header>
+
       {/* Stories Section */}
       <StoryBar />
 

@@ -62,8 +62,8 @@ export default function SearchModal({ isOpen, onClose }) {
         onClick={onClose}
       />
       
-      <div className="fixed left-0 md:left-64 top-0 h-full w-full md:w-96 bg-slate-950/95 backdrop-blur-xl border-r border-slate-800/80 z-50 shadow-2xl flex flex-col animate-in slide-in-from-left-4 duration-300">
-        <div className="p-6 border-b border-slate-800/80">
+      <div className="fixed left-0 md:left-64 top-0 h-full w-full md:w-96 backdrop-blur-xl border-r border-slate-800/80 z-50 shadow-2xl flex flex-col animate-in slide-in-from-left-4 duration-300">
+        <div className="p-6 border-b border-zinc-200">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">Search</h2>
             <button 
@@ -82,7 +82,7 @@ export default function SearchModal({ isOpen, onClose }) {
               placeholder="Search users..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-xl py-3 pl-11 pr-10 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 transition-all placeholder:text-slate-600"
+              className="w-full bg-slate-900/50  text-slate-200 rounded-xl py-3 pl-11 pr-10 focus:outline-none focus:border-pink-500 focus:ring-1 focus:ring-pink-500/50 transition-all placeholder:text-slate-600"
             />
             {searchTerm && (
               <button 

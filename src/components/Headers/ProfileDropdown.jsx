@@ -15,6 +15,8 @@ import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../hooks/useAuth";
 
+const MotionDiv = motion.div;
+
 export default function ProfileDropdown() {
   const { currentUser, logout } = useAuth();
 
@@ -111,7 +113,7 @@ export default function ProfileDropdown() {
       {/* Dropdown */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
@@ -180,7 +182,7 @@ export default function ProfileDropdown() {
                 <span className="text-sm">Logout</span>
               </button>
             </div>
-          </motion.div>
+          </MotionDiv>
         )}
       </AnimatePresence>
     </div>

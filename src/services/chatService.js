@@ -1,18 +1,14 @@
 import { db } from "./firebase";
 import { 
   collection, 
-  query, 
-  where, 
-  getDocs, 
-  addDoc, 
   doc, 
   getDoc,
   setDoc, 
   updateDoc, 
-  serverTimestamp, 
-  orderBy, 
-  onSnapshot,
-  limit
+  serverTimestamp,
+  writeBatch,
+  increment,
+  FieldPath
 } from "firebase/firestore";
 
 const CHATS_COLLECTION = "chats";
@@ -54,30 +50,56 @@ export const getOrCreateChat = async (uid1, uid2) => {
 /**
  * Sends a message within a chat
  */
-export const sendMessage = async (chatId, senderId, text, metadata = {}) => {
+export const sendMessage = async (chatId, senderId, text, metadata = {}, participantIds = []) => {
   if (!text.trim()) return;
 
   try {
     const messagesRef = collection(db, CHATS_COLLECTION, chatId, MESSAGES_SUBCOLLECTION);
     const chatRef = doc(db, CHATS_COLLECTION, chatId);
+    const participants = participantIds.length > 0
+      ? participantIds
+      : (await getDoc(chatRef)).data()?.participants || [];
 
-    await addDoc(messagesRef, {
+    if (!participants.includes(senderId)) {
+      throw new Error("Sender is not a participant in this conversation.");
+    }
+
+    const messageRef = doc(messagesRef);
+    const chatUpdate = [
+      'lastMessage', text.trim(),
+      'lastSenderId', senderId,
+      'updatedAt', serverTimestamp()
+    ];
+    participants.forEach((participantId) => {
+      if (participantId !== senderId) {
+        chatUpdate.push(new FieldPath('unreadCount', participantId), increment(1));
+      }
+    });
+
+    const batch = writeBatch(db);
+    batch.set(messageRef, {
+      ...metadata,
       senderId,
       text: text.trim(),
-      createdAt: serverTimestamp(),
-      ...metadata
+      createdAt: serverTimestamp()
     });
-
-    await updateDoc(chatRef, {
-      lastMessage: text.trim(),
-      lastSenderId: senderId,
-      updatedAt: serverTimestamp()
-    });
-    
+    batch.update(chatRef, ...chatUpdate);
+    await batch.commit();
+    return messageRef.id;
   } catch (error) {
     console.error("Error sending message:", error);
     throw error;
   }
+};
+
+export const markChatRead = async (chatId, userId) => {
+  if (!chatId || !userId) return;
+
+  await updateDoc(
+    doc(db, CHATS_COLLECTION, chatId),
+    new FieldPath('unreadCount', userId),
+    0
+  );
 };
 
 /**
@@ -90,5 +112,5 @@ export const sendStoryReply = async (senderId, targetUserId, text, storyUrl) => 
   await sendMessage(chatId, senderId, text, {
     type: 'story_reply',
     storyContext: storyUrl
-  });
+  }, [senderId, targetUserId]);
 };

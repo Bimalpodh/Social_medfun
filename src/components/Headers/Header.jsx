@@ -13,18 +13,20 @@ import {
 import { NavLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import CreatePostModal from "../post/CreatePostModal";
-import { useAuth } from "../../hooks/useAuth.jsx";
+import { useAuth } from "../../hooks/useAuth";
 import { useSearch } from "../../hooks/useSearch";
 import { useNotifications } from "../../hooks/useNotifications";
 import ProfileDropdown from "./ProfileDropdown";
 import { getAvatarFallback } from "../../services/userService";
+
+const MotionDiv = motion.div;
 
 export default function Header() {
   const { logout } = useAuth();
   const { searchTerm, setSearchTerm, results, loading, clearSearch } =
     useSearch(300);
 
-  const { notifications } = useNotifications();
+  const { notifications, unreadCount, markAsRead } = useNotifications();
 
   const navigate = useNavigate();
 
@@ -44,7 +46,7 @@ export default function Header() {
   const navLinks = [
     { name: "Feed", to: "/feed" },
     { name: "Explore", to: "/explore" },
-    { name: "Messages", to: "/messages" },
+    { name: "Messages", to: "/message" },
     { name: "Saved", to: "/saved" },
     { name: "Profile", to: "/profile" },
   ];
@@ -52,7 +54,7 @@ export default function Header() {
   return (
     <>
       <header
-        className={`fixed top-0 w-full z-50 transition-all duration-300 ${
+        className={`app-topbar fixed top-0 w-full z-50 transition-all duration-300 ${
           scrolled
             ? " bg-white/80 backdrop-blur-xl border-b border-gray-200 shadow-lg"
             : "bg-white/80 backdrop-blur-md border-b border-slate-800"
@@ -64,9 +66,9 @@ export default function Header() {
             <div className="flex items-center flex-shrink-0">
               <NavLink
                 to="/"
-                className="text-2xl font-black text-cyan-600  bg-clip-text  tracking-tight"
+                className="brand-mark"
               >
-                SocialNest
+                Social<span>Medfun</span>
               </NavLink>
             </div>
 
@@ -82,7 +84,8 @@ export default function Header() {
                   placeholder="Search users..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="bg-transparent ml-3 text-sm outline-none w-full text-black placeholder-slate-500"
+                  aria-label="Search users"
+                  className="bg-transparent ml-3 text-sm outline-none w-full text-slate-100 placeholder-slate-500"
                 />
 
                 {loading && (
@@ -93,7 +96,7 @@ export default function Header() {
               {/* Search Dropdown */}
               <AnimatePresence>
                 {searchTerm && (
-                  <motion.div
+                  <MotionDiv
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 8 }}
@@ -106,7 +109,7 @@ export default function Header() {
                             key={user.uid || user.id}
                             onClick={() => {
                               clearSearch();
-                              navigate("/profile");
+                              navigate(`/profile/${user.uid || user.id}`);
                             }}
                             className="flex items-center gap-3 p-4 hover:bg-slate-800/60 transition cursor-pointer"
                           >
@@ -139,7 +142,7 @@ export default function Header() {
                         </div>
                       )}
                     </div>
-                  </motion.div>
+                  </MotionDiv>
                 )}
               </AnimatePresence>
             </div>
@@ -149,6 +152,7 @@ export default function Header() {
               {/* Create */}
               <button
                 onClick={() => setIsCreateModalOpen(true)}
+                aria-label="Create a post"
                 className="hidden sm:flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-purple-600 text-white text-sm font-semibold hover:scale-105 transition-all"
               >
                 <PlusSquare size={18} />
@@ -158,6 +162,9 @@ export default function Header() {
               {/* Notifications */}
               <div className="relative">
                 <button
+                  type="button"
+                  aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+                  title="Notifications"
                   onClick={() =>
                     setIsNotificationsOpen(!isNotificationsOpen)
                   }
@@ -165,14 +172,16 @@ export default function Header() {
                 >
                   <Bell size={20} className="text-orange-600" />
 
-                  {notifications.some((n) => !n.read) && (
-                    <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-cyan-400 rounded-full"></span>
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 bg-cyan-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
                   )}
                 </button>
 
                 <AnimatePresence>
                   {isNotificationsOpen && (
-                    <motion.div
+                    <MotionDiv
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
@@ -187,9 +196,17 @@ export default function Header() {
                       <div className="max-h-[350px] overflow-y-auto">
                         {notifications.length > 0 ? (
                           notifications.map((notif) => (
-                            <div
+                            <button
+                              type="button"
                               key={notif.id}
-                              className="flex gap-3 p-4 hover:bg-slate-800/50 transition"
+                              onClick={() => {
+                                if (!notif.read) {
+                                  markAsRead(notif.id).catch((error) => {
+                                    console.error("Failed to mark notification as read:", error);
+                                  });
+                                }
+                              }}
+                              className={`w-full text-left flex gap-3 p-4 hover:bg-slate-800/50 transition ${notif.read ? 'opacity-60' : ''}`}
                             >
                               <img
                                 src={
@@ -211,8 +228,8 @@ export default function Header() {
                                 <p className="text-xs text-slate-500 mt-1">
                                   Just now
                                 </p>
-                              </div>
                             </div>
+                            </button>
                           ))
                         ) : (
                           <div className="p-6 text-center text-slate-500 text-sm">
@@ -220,7 +237,7 @@ export default function Header() {
                           </div>
                         )}
                       </div>
-                    </motion.div>
+                    </MotionDiv>
                   )}
                 </AnimatePresence>
               </div>
@@ -232,6 +249,8 @@ export default function Header() {
               <button
                 className="md:hidden p-2 rounded-xl text-slate-800 hover:bg-slate-800"
                 onClick={() => setMenuOpen(!menuOpen)}
+                aria-label={menuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={menuOpen}
               >
                 {menuOpen ? <X size={24} /> : <Menu size={24} />}
               </button>

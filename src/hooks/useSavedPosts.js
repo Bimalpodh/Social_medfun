@@ -1,36 +1,48 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from './useAuth.jsx';
-import { savePost, unsavePost, subscribeToSavedPostIds, getPopulatedSavedPosts } from '../services/savedService';
+import { useAuth } from './useAuth';
+import { savePost, unsavePost, subscribeToSavedPosts } from '../services/savedService';
 
 export function useSavedPosts() {
   const { currentUser } = useAuth();
-  const [savedIds, setSavedIds] = useState([]);
-  const [savedPosts, setSavedPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const userId = currentUser?.id || currentUser?.uid;
+  const [savedState, setSavedState] = useState({
+    userId: null,
+    savedIds: [],
+    savedPosts: [],
+    loading: true,
+    error: null
+  });
 
   useEffect(() => {
-    if (!currentUser) {
-      setSavedIds([]);
-      setSavedPosts([]);
-      setLoading(false);
-      return;
-    }
+    if (!userId) return undefined;
 
-    setLoading(true);
-    const unsubscribe = subscribeToSavedPostIds(currentUser.id || currentUser.uid, async (ids) => {
-      setSavedIds(ids);
-      try {
-        const fullPosts = await getPopulatedSavedPosts(ids);
-        setSavedPosts(fullPosts);
-      } catch (err) {
-        console.error("Failed to populate saved posts", err);
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    const unsubscribe = subscribeToSavedPosts(userId, (ids, posts, isLoading) => {
+      if (!active) return;
+      setSavedState({
+        userId,
+        savedIds: ids,
+        savedPosts: posts,
+        loading: isLoading,
+        error: null
+      });
+    }, (listenerError) => {
+      if (!active) return;
+      setSavedState((currentState) => currentState.userId === userId
+        ? { ...currentState, loading: false, error: listenerError }
+        : currentState);
     });
 
-    return () => unsubscribe();
-  }, [currentUser]);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [userId]);
+
+  const currentState = savedState.userId === userId
+    ? savedState
+    : { savedIds: [], savedPosts: [], loading: Boolean(userId), error: null };
+  const { savedIds, savedPosts, loading, error } = currentState;
 
   const toggleSave = useCallback(async (postId) => {
     if (!currentUser) return;
@@ -38,7 +50,6 @@ export function useSavedPosts() {
     const isSavedAlready = savedIds.includes(postId);
     
     try {
-      // Optimistic UI update could be manually forced here, but returning real ids helps integrity
       if (isSavedAlready) {
         await unsavePost(uid, postId);
       } else {
@@ -51,5 +62,5 @@ export function useSavedPosts() {
 
   const isSaved = useCallback((postId) => savedIds.includes(postId), [savedIds]);
 
-  return { savedIds, savedPosts, toggleSave, isSaved, loading };
+  return { savedIds, savedPosts, toggleSave, isSaved, loading, error };
 }

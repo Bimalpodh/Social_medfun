@@ -7,20 +7,17 @@ import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestor
  * Normalizes the data to always return { mediaUrl, mediaType } for UI consistency.
  */
 export function useUserPosts(userId) {
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [postState, setPostState] = useState({
+    userId: null,
+    posts: [],
+    loading: true,
+    error: null
+  });
 
   useEffect(() => {
-    if (!userId || userId === 'guest') {
-      setPosts([]);
-      setLoading(false);
-      return;
-    }
+    if (!userId || userId === 'guest') return undefined;
 
-    setLoading(true);
-    setError(null);
-
+    let active = true;
     const q = query(
       collection(db, 'posts'),
       where('userId', '==', userId),
@@ -30,6 +27,7 @@ export function useUserPosts(userId) {
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
+        if (!active) return;
         const userPosts = snapshot.docs.map((doc) => {
           const data = doc.data();
           return {
@@ -40,18 +38,38 @@ export function useUserPosts(userId) {
             mediaType: data.mediaType || (data.image || data.imageUrl ? 'image' : null),
           };
         });
-        setPosts(userPosts);
-        setLoading(false);
+        setPostState({
+          userId,
+          posts: userPosts,
+          loading: false,
+          error: null
+        });
       },
       (err) => {
+        if (!active) return;
         console.error('Error fetching user posts:', err);
-        setError(err);
-        setLoading(false);
+        setPostState({
+          userId,
+          posts: [],
+          loading: false,
+          error: err
+        });
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [userId]);
 
-  return { posts, loading, error };
+  if (!userId || userId === 'guest') {
+    return { posts: [], loading: false, error: null };
+  }
+
+  if (postState.userId !== userId) {
+    return { posts: [], loading: true, error: null };
+  }
+
+  return postState;
 }
