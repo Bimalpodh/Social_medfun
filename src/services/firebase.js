@@ -1,6 +1,6 @@
 // Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
+import { getApp, getApps, initializeApp } from "firebase/app";
+import { getAnalytics, isSupported } from "firebase/analytics";
 import { getAuth } from "firebase/auth";
 import { getStorage } from "firebase/storage";
 import { getFirestore } from "firebase/firestore";
@@ -29,11 +29,19 @@ if (!firebaseConfig.projectId) {
   console.error("Missing Firebase Project ID. Please check your .env file.");
 }
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-getAnalytics(app);
+// Reuse the existing app when this module is evaluated more than once.
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-export const auth = getAuth();
+// Analytics is unavailable in some browsers and runtime environments.
+void isSupported()
+  .then((supported) => {
+    if (supported) getAnalytics(app);
+  })
+  .catch((error) => {
+    console.warn("Firebase Analytics could not be initialized:", error);
+  });
+
+export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 export const functions = getFunctions(app, "us-central1");

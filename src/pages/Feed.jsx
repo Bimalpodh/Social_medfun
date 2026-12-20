@@ -55,8 +55,8 @@ export default function Feed() {
       )}
 
       {/* Feed Posts */}
-      {!loading && posts.map((post, index) => (
-        <PostCard key={`${post.id}-${index}`} post={post} />
+      {!loading && posts.map((post) => (
+        <PostCard key={post.id} post={post} />
       ))}
 
       {/* Load More Trigger / Loading More State */}
