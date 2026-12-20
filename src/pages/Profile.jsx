@@ -13,6 +13,7 @@ import { useAuth } from '../hooks/useAuth';
 import { updateUserProfile, subscribeToUserProfile } from '../services/userService';
 import { useFollow } from '../hooks/useFollow';
 import { uploadMedia } from '../services/cloudinary';
+import ReliableImage from '../components/Utils/ReliableImage';
 
 const MotionDiv = motion.div;
 
@@ -40,7 +41,7 @@ export default function Profile() {
   const [remoteProfile, setRemoteProfile] = React.useState({ userId: null, data: null });
   const [remoteProfileLoading, setRemoteProfileLoading] = React.useState(true);
 
-  const { isFollowing, isFollower, handleFollowToggle, loading: followLoading } = useFollow(targetUserId);
+  const { isFollowing, isFollower, handleFollowToggle, loading: followLoading, error: followError } = useFollow(targetUserId);
 
   const handleMessageClick = async () => {
     if (!currentUserId || !targetUserId) return;
@@ -162,7 +163,7 @@ export default function Profile() {
       <div className="max-w-5xl mx-auto pb-20 animate-in fade-in duration-500">
         {/* Cover Image */}
         <div className="mt-2 h-48  md:h-72 w-full relative rounded-b-3xl overflow-hidden group">
-          <img src={profile.coverImage} alt="Cover" className="mt-2 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+          <ReliableImage src={profile.coverImage} alt="Cover" fallbackSrc="/av.jpg" fallbackKind="media" className="mt-2 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/40 to-transparent"></div>
           {/* Animated Cyberpunk Overlay */}
           <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>
@@ -174,9 +175,11 @@ export default function Profile() {
             {/* Avatar (with glow and ring) */}
             <div className="relative group self-center sm:self-auto">
               <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 via-purple-500 to-rose-500 rounded-full blur opacity-70 group-hover:opacity-100 transition duration-500 animate-pulse"></div>
-              <img 
+              <ReliableImage
                 src={profile.avatar} 
                 alt="Avatar" 
+                fallbackSrc="/c.jpg"
+                fallbackKind="avatar"
                 className="relative w-32 h-32 sm:w-40 sm:h-40 rounded-full border-4 border-slate-950 bg-slate-900 object-cover"
               />
               {/* Status Indicator */}
@@ -259,6 +262,7 @@ export default function Profile() {
                  <span className="text-xs sm:text-sm text-slate-500 uppercase tracking-widest font-semibold">Following</span>
                </div>
             </div>
+            {followError && <p role="alert" className="text-sm text-rose-400">{followError}</p>}
 
             {/* Action Buttons (Mobile) */}
             <div className="sm:hidden flex gap-3 pt-4">

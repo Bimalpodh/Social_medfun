@@ -1,19 +1,22 @@
 import { useState, useEffect } from 'react';
 import { collection, query, onSnapshot, orderBy, limit } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { clearTimestampKey, filterMessagesAfterClear } from '../utils/chatVisibility';
 
 /**
  * Hook to listen to messages in a specific chat
  * @param {string} chatId - The ID of the chat document
  */
-export function useMessages(chatId, userId) {
+export function useMessages(chatId, userId, clearedAt = null) {
   const [messageState, setMessageState] = useState({
     key: null,
     messages: [],
     loading: true,
     error: null
   });
-  const subscriptionKey = chatId && userId ? `${userId}:${chatId}` : null;
+  const subscriptionKey = chatId && userId
+    ? `${userId}:${chatId}:${clearTimestampKey(clearedAt)}`
+    : null;
 
   useEffect(() => {
     if (!subscriptionKey) return undefined;
@@ -27,10 +30,11 @@ export function useMessages(chatId, userId) {
       const msgs = snapshot.docs.map((messageDoc) => ({
         id: messageDoc.id,
         ...messageDoc.data({ serverTimestamps: 'estimate' })
-      })).reverse();
+      }));
+      const visibleMessages = filterMessagesAfterClear(msgs, clearedAt).reverse();
       setMessageState({
         key: subscriptionKey,
-        messages: msgs,
+        messages: visibleMessages,
         loading: false,
         error: null
       });
@@ -49,7 +53,7 @@ export function useMessages(chatId, userId) {
       active = false;
       unsubscribe();
     };
-  }, [chatId, subscriptionKey]);
+  }, [chatId, subscriptionKey, clearedAt]);
 
   if (!subscriptionKey) {
     return { messages: [], loading: false, error: null };

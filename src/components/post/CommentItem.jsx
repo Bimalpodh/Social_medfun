@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useRef } from "react";
 import { MoreVertical, Trash2, EyeOff } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { deleteComment, hideComment } from "../../services/commentService";
 import { formatDistanceToNowStrict } from "date-fns";
 import { getAvatarFallback } from "../../services/userService";
+import ReliableImage from "../Utils/ReliableImage";
 
 const MotionDiv = motion.div;
 
 export default function CommentItem({ comment, currentUser, postOwnerId, isPostOwner }) {
+  const shouldReduceMotion = useReducedMotion();
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
 
@@ -66,29 +68,32 @@ export default function CommentItem({ comment, currentUser, postOwnerId, isPostO
 
   return (
     <MotionDiv
-      initial={{ opacity: 0, x: -10 }}
+      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
-      className={`flex gap-3 group relative ${comment.isHidden ? 'opacity-50 grayscale' : ''}`}
+      transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+      className={`group relative flex gap-3 ${comment.isHidden ? "opacity-60 grayscale" : ""}`}
     >
-      <img 
+      <ReliableImage
         src={comment.user?.avatar || comment.user?.profileImage || getAvatarFallback(comment.user?.username || comment.userId)} 
         alt={comment.user?.name || "Player"} 
-        className="w-8 h-8 rounded-full border border-cyan-500/30 group-hover:border-cyan-400 group-hover:shadow-[0_0_8px_rgba(34,211,238,0.5)] transition-all flex-shrink-0 object-cover"
+        fallbackSrc="/c.jpg"
+        fallbackKind="avatar"
+        className="h-8 w-8 shrink-0 rounded-full border border-[var(--color-accent-primary)]/25 bg-[var(--color-background-primary)] object-cover transition-colors group-hover:border-[var(--color-accent-primary)]/60"
       />
       
-      <div className="flex-1 min-w-0 bg-slate-800/50 rounded-2xl rounded-tl-none p-3 border border-slate-700/50 group-hover:border-cyan-900/50 transition-colors">
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <span className="text-sm font-bold text-slate-200 tracking-wide">
+      <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-[var(--color-border)] bg-[var(--color-background-primary)]/70 p-3 transition-colors group-hover:border-[var(--color-accent-primary)]/25">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span className="text-sm font-semibold tracking-wide text-[var(--color-text-primary)]">
             {comment.user?.name || "Player"}
             {comment.isHidden && (
-              <span className="ml-2 text-[10px] uppercase font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
+              <span className="ml-2 rounded border border-[var(--color-accent-primary)]/20 bg-[rgba(214,183,122,0.08)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--color-accent-primary)]">
                 Hidden
               </span>
             )}
           </span>
-          <span className="text-xs text-slate-500">{commentTime}</span>
+          <span className="text-xs text-[var(--color-text-muted)]">{commentTime}</span>
         </div>
-        <p className="text-sm text-slate-300">
+        <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[var(--color-text-secondary)]">
           {comment.isHidden ? <span className="italic">This comment was hidden by the post owner.</span> : comment.text}
         </p>
       </div>
@@ -97,8 +102,11 @@ export default function CommentItem({ comment, currentUser, postOwnerId, isPostO
       {(canDelete || canHide) && (
         <div className="relative flex items-center" ref={menuRef}>
           <button 
+            type="button"
             onClick={() => setShowMenu(!showMenu)}
-            className="p-1.5 rounded-full text-slate-500 hover:text-cyan-400 hover:bg-slate-800 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
+            aria-label="Comment options"
+            aria-expanded={showMenu}
+            className="grid h-9 w-9 place-items-center rounded-full text-[var(--color-text-muted)] opacity-70 transition-colors hover:bg-[var(--color-background-secondary)] hover:text-[var(--color-accent-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-primary)] sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
           >
             <MoreVertical className="w-4 h-4" />
           </button>
@@ -106,24 +114,27 @@ export default function CommentItem({ comment, currentUser, postOwnerId, isPostO
           <AnimatePresence>
             {showMenu && (
               <MotionDiv
-                initial={{ opacity: 0, scale: 0.95 }}
+                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.1 }}
-                className="absolute right-0 top-8 w-32 bg-slate-800 border border-slate-700/80 rounded-xl shadow-[0_10px_25px_rgba(0,0,0,0.8)] z-10 overflow-hidden ring-1 ring-black ring-opacity-5"
+                transition={{ duration: shouldReduceMotion ? 0 : 0.12 }}
+                role="group"
+                className="app-card absolute right-0 top-8 z-10 w-36 overflow-hidden rounded-xl shadow-xl"
               >
                 {canDelete && (
                   <button 
+                    type="button"
                     onClick={handleDelete}
-                    className="w-full text-left px-4 py-2.5 text-sm font-medium text-rose-400 hover:bg-slate-700/50 flex items-center gap-2 transition-colors border-b border-slate-700/50"
+                    className="flex w-full items-center gap-2 border-b border-[var(--color-border)] px-3 py-2.5 text-left text-sm font-medium text-[var(--color-error)] transition-colors hover:bg-[var(--color-background-secondary)]"
                   >
                     <Trash2 className="w-4 h-4" /> Delete
                   </button>
                 )}
                 {canHide && (
                   <button 
+                    type="button"
                     onClick={handleHide}
-                    className="w-full text-left px-4 py-2.5 text-sm font-medium text-amber-400 hover:bg-slate-700/50 flex items-center gap-2 transition-colors"
+                    className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[var(--color-accent-primary)] transition-colors hover:bg-[var(--color-background-secondary)]"
                   >
                     <EyeOff className="w-4 h-4" /> Hide
                   </button>

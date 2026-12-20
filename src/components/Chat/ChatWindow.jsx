@@ -1,18 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, ArrowLeft, Phone, Video, Info, Smile, Mic, Image as ImageIcon } from 'lucide-react';
+import { Send, ArrowLeft, Phone, Video, Info, MoreVertical, Trash2, Eraser, Smile, Mic, Image as ImageIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useMessages } from '../../hooks/useMessages';
 import { useAuth } from '../../hooks/useAuth';
+import { auth } from '../../services/firebase';
 import { markChatRead, sendMessage } from '../../services/chatService';
+import { clearChatHistoryForMe, hideChatForMe } from '../../services/chatSettingsService';
 import { getAvatarFallback } from '../../services/userService';
+import ReliableImage from '../Utils/ReliableImage';
 
 const MotionDiv = motion.div;
 
-export default function ChatWindow({ activeChat, onClose }) {
+export default function ChatWindow({ activeChat, onClose, onChatHidden, settingsStatus }) {
   const { currentUser } = useAuth();
   const currentUserId = currentUser?.id || currentUser?.uid;
-  const { messages } = useMessages(activeChat?.id, currentUserId);
+  const { messages } = useMessages(activeChat?.id, currentUserId, activeChat?.settings?.clearedAt);
   const [messageInput, setMessageInput] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [sendError, setSendError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [managementAction, setManagementAction] = useState(null);
+  const [actionNotice, setActionNotice] = useState(null);
+  const sendingRef = useRef(false);
   const scrollRef = useRef(null);
 
   // Auto-scroll to bottom on new messages
@@ -33,22 +42,81 @@ export default function ChatWindow({ activeChat, onClose }) {
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!messageInput.trim() || !activeChat || !currentUser) return;
+    if (sendingRef.current || !messageInput.trim() || !activeChat || !currentUser) return;
+
+    const authenticatedUserId = auth.currentUser?.uid;
+    if (!authenticatedUserId || authenticatedUserId !== currentUserId) {
+      setSendError("Your session has changed. Please sign in again before sending.");
+      return;
+    }
+    if (!activeChat.participants?.includes(authenticatedUserId)) {
+      setSendError("You are not a participant in this conversation.");
+      return;
+    }
 
     const text = messageInput.trim();
-    setMessageInput(""); // Clear immediately for snappy feel
+    sendingRef.current = true;
+    setIsSending(true);
+    setSendError("");
 
     try {
       await sendMessage(
         activeChat.id,
-        currentUserId,
+        authenticatedUserId,
         text,
         {},
         activeChat.participants
       );
+      setMessageInput("");
     } catch (error) {
       console.error("Failed to send transmission:", error);
-      // Optional: show error toast or revert messageInput
+      setSendError("Message failed to send. Your draft is still here. Please try again.");
+    } finally {
+      sendingRef.current = false;
+      setIsSending(false);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    if (!activeChat || managementAction || settingsStatus !== 'ready') return;
+    const confirmed = window.confirm(
+      'Clear this conversation from your view? The other participant will keep their messages.'
+    );
+    if (!confirmed) return;
+
+    setMenuOpen(false);
+    setManagementAction('clear');
+    setActionNotice(null);
+    try {
+      await clearChatHistoryForMe(activeChat.id);
+      setActionNotice({ type: 'success', text: 'Chat history cleared for you.' });
+    } catch (error) {
+      console.error('Failed to clear chat history:', error);
+      setActionNotice({ type: 'error', text: 'Could not clear chat history. Your messages are unchanged.' });
+    } finally {
+      setManagementAction(null);
+    }
+  };
+
+  const handleDeleteConversation = async () => {
+    if (!activeChat || managementAction || settingsStatus !== 'ready') return;
+    const confirmed = window.confirm(
+      'Delete this conversation from your chat list? Shared messages will remain available to the other participant, and a new message can make it reappear.'
+    );
+    if (!confirmed) return;
+
+    setMenuOpen(false);
+    setManagementAction('delete');
+    setActionNotice(null);
+    try {
+      await hideChatForMe(activeChat.id);
+      setActionNotice({ type: 'success', text: 'Conversation deleted for you.' });
+      onChatHidden?.(activeChat.id);
+    } catch (error) {
+      console.error('Failed to delete conversation for current user:', error);
+      setActionNotice({ type: 'error', text: 'Could not delete this conversation. It is still available in your list.' });
+    } finally {
+      setManagementAction(null);
     }
   };
 
@@ -57,6 +125,11 @@ export default function ChatWindow({ activeChat, onClose }) {
       <div className="flex-1 flex flex-col bg-slate-[920] relative hidden sm:flex items-center justify-center">
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/micro-carbon.png')] opacity-10 pointer-events-none mix-blend-overlay"></div>
         <div className="text-center z-10 px-4">
+          {actionNotice && (
+            <p role={actionNotice.type === 'error' ? 'alert' : 'status'} className={`mb-4 text-sm ${actionNotice.type === 'error' ? 'text-rose-400' : 'text-emerald-400'}`}>
+              {actionNotice.text}
+            </p>
+          )}
           <div className="w-24 h-24 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center mx-auto mb-4 shadow-[0_0_30px_rgba(34,211,238,0.1)]">
             <Send className="w-10 h-10 text-cyan-500 transform translate-x-1 -translate-y-1" />
           </div>
@@ -84,9 +157,11 @@ export default function ChatWindow({ activeChat, onClose }) {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="relative">
-            <img 
+            <ReliableImage
               src={activeChat.user?.profileImage || activeChat.user?.avatar || getAvatarFallback(activeChat.user?.username)} 
               alt={activeChat.user?.name} 
+              fallbackSrc="/c.jpg"
+              fallbackKind="avatar"
               className="w-9 h-9 rounded-full object-cover border border-slate-700" 
             />
             {activeChat.user?.online && (
@@ -94,7 +169,9 @@ export default function ChatWindow({ activeChat, onClose }) {
             )}
           </div>
           <div>
-            <h3 className="font-bold text-white text-sm">{activeChat.user?.name}</h3>
+            <h3 className="font-bold text-white text-sm">
+              {activeChat.user?.name || activeChat.user?.username || "Unknown User"}
+            </h3>
             <p className="text-xs text-slate-400">{activeChat.user?.online ? 'Online now' : 'Offline'}</p>
           </div>
         </div>
@@ -109,6 +186,40 @@ export default function ChatWindow({ activeChat, onClose }) {
           <button className="p-2 rounded-full hover:bg-slate-800 hover:text-cyan-400 transition-colors">
             <Info className="w-5 h-5" />
           </button>
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="Conversation options"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+              disabled={managementAction !== null}
+              className="p-2 rounded-full hover:bg-slate-800 hover:text-cyan-400 transition-colors disabled:opacity-50"
+            >
+              <MoreVertical className="w-5 h-5" />
+            </button>
+            {menuOpen && (
+              <div className="absolute right-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl">
+                <button
+                  type="button"
+                  onClick={handleClearHistory}
+                  disabled={managementAction !== null || settingsStatus !== 'ready'}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-slate-200 transition-colors hover:bg-slate-800 disabled:opacity-50"
+                >
+                  <Eraser className="h-4 w-4 text-slate-400" />
+                  {managementAction === 'clear' ? 'Clearing…' : 'Clear chat history'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteConversation}
+                  disabled={managementAction !== null || settingsStatus !== 'ready'}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-rose-300 transition-colors hover:bg-slate-800 disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {managementAction === 'delete' ? 'Deleting…' : 'Delete conversation for me'}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -117,6 +228,16 @@ export default function ChatWindow({ activeChat, onClose }) {
         ref={scrollRef}
         className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar z-10"
       >
+        {settingsStatus && settingsStatus !== 'ready' && (
+          <p role="status" className="text-[11px] text-slate-500 sm:hidden">
+            {settingsStatus === 'loading' ? 'Syncing chat options…' : 'Chat options are temporarily unavailable.'}
+          </p>
+        )}
+        {actionNotice && (
+          <p role={actionNotice.type === 'error' ? 'alert' : 'status'} className={`rounded-lg px-3 py-2 text-xs ${actionNotice.type === 'error' ? 'border border-rose-700/40 bg-rose-950/30 text-rose-300' : 'border border-emerald-700/40 bg-emerald-950/30 text-emerald-300'}`}>
+            {actionNotice.text}
+          </p>
+        )}
         {messages.map((msg) => {
           const isMe = msg.senderId === (currentUser?.id || currentUser?.uid);
           const msgTime = msg.createdAt?.toDate ? msg.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Sending...";
@@ -130,9 +251,11 @@ export default function ChatWindow({ activeChat, onClose }) {
               className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
             >
               {!isMe && (
-                <img 
+                <ReliableImage
                   src={activeChat.user?.profileImage || activeChat.user?.avatar || getAvatarFallback(activeChat.user?.username)} 
                   alt="avatar" 
+                  fallbackSrc="/c.jpg"
+                  fallbackKind="avatar"
                   className="w-7 h-7 rounded-full object-cover mr-2 self-end mb-1 border border-slate-700"
                 />
               )}
@@ -156,6 +279,11 @@ export default function ChatWindow({ activeChat, onClose }) {
       {/* Chat Input */}
       <div className="p-3 sm:p-4 bg-slate-900 border-t border-slate-800/80 z-10 pb-6 sm:pb-4">
         <form onSubmit={handleSendMessage} className="flex flex-col sm:flex-row items-end sm:items-center gap-2">
+          {sendError && (
+            <p role="alert" className="w-full text-xs text-rose-400 sm:order-2">
+              {sendError}
+            </p>
+          )}
           <div className="flex-1 flex items-center bg-slate-950/80 border border-slate-700/80 rounded-full px-3 py-1.5 focus-within:ring-1 focus-within:ring-cyan-500 focus-within:border-cyan-500 transition-all w-full">
             <button type="button" className="p-1.5 text-slate-400 hover:text-cyan-400 transition-colors rounded-full flex-shrink-0">
               <Smile className="w-5 h-5" />
@@ -163,7 +291,11 @@ export default function ChatWindow({ activeChat, onClose }) {
             <input 
               type="text" 
               value={messageInput}
-              onChange={(e) => setMessageInput(e.target.value)}
+              onChange={(e) => {
+                setMessageInput(e.target.value);
+                if (sendError) setSendError("");
+              }}
+              disabled={isSending}
               placeholder="Type a transmission..." 
               className="flex-1 bg-transparent text-sm text-slate-200 placeholder-slate-500 focus:outline-none px-2 py-1.5 w-full min-w-0"
             />
@@ -180,9 +312,11 @@ export default function ChatWindow({ activeChat, onClose }) {
           {messageInput.trim() ? (
             <button 
               type="submit" 
-              className="p-3 rounded-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 hover:shadow-[0_0_12px_rgba(34,211,238,0.5)] transition-all flex-shrink-0"
+              disabled={isSending || !messageInput.trim()}
+              aria-label={isSending ? "Sending message" : "Send message"}
+              className="p-3 rounded-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 hover:shadow-[0_0_12px_rgba(34,211,238,0.5)] transition-all flex-shrink-0 disabled:cursor-wait disabled:opacity-60"
             >
-              <Send className="w-5 h-5" />
+              {isSending ? <span className="text-xs font-semibold">Sending…</span> : <Send className="w-5 h-5" />}
             </button>
           ) : (
             <div className="p-3 bg-transparent w-11"></div> 

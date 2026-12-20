@@ -2,6 +2,8 @@ import React from "react";
 import { MessageSquare, Heart, Search, TrendingUp, Flame, Gamepad2, Play } from "lucide-react";
 import { motion } from "framer-motion";
 import { useExplorePosts } from "../hooks/useExplorePosts";
+import LazyVideo from "../components/Utils/LazyVideo";
+import ReliableImage from "../components/Utils/ReliableImage";
 
 const MotionDiv = motion.div;
 
@@ -110,15 +112,16 @@ export default function Explore() {
               >
                 {/* Image with zoom effect on hover */}
                 {post.mediaType === 'video' ? (
-                  <video
+                  <LazyVideo
                     src={post.image}
-                    preload="metadata"
                     className={`w-full h-auto object-cover transition-transform duration-700 group-hover:scale-110 group-hover:rotate-1 ${post.aspect}`}
                   />
                 ) : (
-                  <img
+                  <ReliableImage
                     src={post.image}
                     alt={post.caption}
+                    fallbackSrc="/av.jpg"
+                    fallbackKind="media"
                     loading="lazy"
                     className={`w-full h-auto object-cover transition-transform duration-700 group-hover:scale-110 group-hover:rotate-1 ${post.aspect}`}
                   />

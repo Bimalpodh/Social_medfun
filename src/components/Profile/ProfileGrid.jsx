@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Heart, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import MediaModal from '../post/MediaModal';
+import LazyVideo from '../Utils/LazyVideo';
+import ReliableImage from '../Utils/ReliableImage';
 
 const MotionDiv = motion.div;
 
@@ -47,10 +49,9 @@ export default function ProfileGrid({ posts, loading, emptyStateIcon, emptyState
           >
             {post.mediaType === 'video' ? (
               <>
-                <video
+                <LazyVideo
                   src={post.mediaUrl}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  preload="metadata"
                   muted
                   playsInline
                 />
@@ -60,9 +61,11 @@ export default function ProfileGrid({ posts, loading, emptyStateIcon, emptyState
                 </div>
               </>
             ) : (
-              <img
+              <ReliableImage
                 src={post.mediaUrl || "https://placehold.co/400x400/1e293b/38bdf8?text=No+Media"}
                 alt="Post thumbnail"
+                fallbackSrc="/av.jpg"
+                fallbackKind="media"
                 loading="lazy"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />

@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
-import { Heart, MessageSquare, Share2, Bookmark, Send } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Heart, MessageSquare, Share2, Bookmark, Send, Clock3, Loader2 } from "lucide-react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useSavedPosts } from "../../hooks/useSavedPosts";
 import { useAuth } from "../../hooks/useAuth";
 import { likePost, addComment, subscribeToComments } from "../../services/postService";
@@ -9,11 +9,13 @@ import CommentItem from "./CommentItem";
 import { useModal } from "../../hooks/useModal";
 import MediaModal from "./MediaModal";
 import { getAvatarFallback } from "../../services/userService";
+import ReliableImage from "../Utils/ReliableImage";
 
 const MotionDiv = motion.div;
 
 function PostCard({ post }) {
   const { currentUser } = useAuth();
+  const shouldReduceMotion = useReducedMotion();
   const { isSaved, toggleSave } = useSavedPosts();
   const saved = isSaved(post.id);
   const { isOpen, openModal, closeModal } = useModal();
@@ -101,40 +103,56 @@ function PostCard({ post }) {
   const authorAvatar = post.userAvatar || post.userProfileImage || post.avatar || post.author?.avatar || getAvatarFallback(post.username || post.userId);
 
   return (
-    <article className="bg-white border border-gray-200 rounded-2xl shadow-lg overflow-hidden group/card hover:border-slate-700 transition-colors">
-      <div className="p-4">
+    <article className="app-card group/card overflow-hidden rounded-2xl transition-colors hover:border-[var(--color-accent-primary)]/35">
+      <div className="p-4 sm:p-5 lg:p-6">
         {/* Header */}
-        <div className="flex items-start gap-3">
-          <img
+        <div className="flex items-center gap-3">
+          <ReliableImage
             src={authorAvatar}
             alt={`${authorName} avatar`}
-            className="w-10 h-10 rounded-full object-cover flex-shrink-0"
+            fallbackSrc="/c.jpg"
+            fallbackKind="avatar"
+            className="h-11 w-11 shrink-0 rounded-full border border-[var(--color-accent-primary)]/30 bg-[var(--color-background-secondary)] object-cover sm:h-12 sm:w-12"
             loading="lazy"
+            decoding="async"
           />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-3">
-              <div className="truncate">
-                <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-1.5">
-                  {authorName}
-                  {authorName.includes("Neon") && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_5px_rgba(34,211,238,0.8)]"></span>
-                  )}
-                </div>
-                <div className="text-xs text-cyan-500/80 font-medium">{formattedTime}</div>
-              </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <h2 className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
+                {authorName}
+              </h2>
+              {authorName.includes("Neon") && (
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent-primary)]"
+                />
+              )}
+              {post.author?.username && (
+                <span className="truncate text-xs text-[var(--color-text-muted)]">
+                  @{post.author.username}
+                </span>
+              )}
+            </div>
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+              <Clock3 className="h-3 w-3" aria-hidden="true" />
+              <time>{formattedTime}</time>
             </div>
           </div>
         </div>
 
         {/* Content */}
-        <div className="mt-3 text-sm text-slate-900 leading-relaxed break-words">
-          <p>{post.caption || post.text}</p>
-        </div>
+        {(post.caption || post.text) && (
+          <div className="mt-5 max-w-[68ch] break-words text-sm leading-7 text-[var(--color-text-primary)] [overflow-wrap:anywhere] sm:text-[0.95rem]">
+            <p className="whitespace-pre-wrap">{post.caption || post.text}</p>
+          </div>
+        )}
 
         {/* Media */}
         {post.mediaUrl && (
-          <div 
-             className="mt-4 relative rounded-2xl overflow-hidden bg-white border border-gray-300 group/media cursor-pointer z-0 max-h-[600px] flex items-center justify-center"
+          <button
+             type="button"
+             aria-label={`Open ${post.mediaType === 'video' ? 'video' : 'image'} in media viewer`}
+             className="group/media relative z-0 mt-5 flex w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-background-primary)] sm:rounded-2xl"
              onClick={() => openModal()}
           >
             {post.mediaType === 'video' ? (
@@ -142,76 +160,73 @@ function PostCard({ post }) {
                 <video
                   src={post.mediaUrl}
                   preload="metadata"
-                  className="w-full h-auto max-h-[600px] object-cover md:object-contain transition-transform duration-700 ease-out group-hover/media:scale-[1.01]"
+                  playsInline
+                  className="aspect-[4/3] max-h-[min(72vh,44rem)] w-full object-contain"
                 />
                 {/* Play Button Indicator for Video */}
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="w-16 h-16 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white/90 group-hover/media:bg-cyan-500/80 group-hover/media:border-cyan-400 group-hover/media:shadow-[0_0_20px_rgba(34,211,238,0.5)] transition-all duration-300">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white/90 backdrop-blur-md transition-colors group-hover/media:border-[var(--champagne)]/70 group-hover/media:bg-black/65 sm:h-16 sm:w-16">
                     <div className="w-0 h-0 border-t-[10px] border-t-transparent border-l-[16px] border-l-white border-b-[10px] border-b-transparent ml-1"></div>
                   </div>
                 </div>
               </>
             ) : (
-              <img
+              <ReliableImage
                 src={post.mediaUrl}
                 alt={post.caption || "Post content"}
-                className="w-full h-auto max-h-[600px] object-cover md:object-contain transition-transform duration-700 ease-out group-hover/media:scale-[1.01]"
+                fallbackSrc="/av.jpg"
+                fallbackKind="media"
+                className="aspect-[4/3] max-h-[min(72vh,44rem)] w-full object-contain"
                 loading="lazy"
+                decoding="async"
+                draggable={false}
               />
             )}
-            
-            {/* Subtle interactive darkened overlay */}
-            <div className="absolute inset-0 bg-black/0 group-hover/media:bg-black/10 transition-colors duration-300 pointer-events-none" />
-          </div>
+          </button>
         )}
 
         {/* Actions */}
-        <div className="mt-4 border-t border-slate-800/80 pt-3">
+        <div className="mt-5 border-t border-[var(--color-border)]/70 pt-3">
           <div className="flex items-center justify-between gap-2 z-10 relative">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 aria-label={isLiked ? "Unlike post" : "Like post"}
                 aria-pressed={isLiked}
                 onClick={onToggleLike}
                 disabled={isLiking || !currentUser}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold transition-all duration-300 focus:outline-none border ${
+                className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-2.5 text-sm font-semibold transition-[background-color,border-color,color,transform] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-primary)]/60 motion-reduce:active:transform-none sm:px-3 ${
                   isLiked
-                    ? "bg-[#d6b77a]/10 text-[#d6b77a] border-[#d6b77a]/30"
-                    : "text-slate-400 hover:bg-slate-800 hover:text-[#d6b77a] border-transparent hover:border-slate-700"
+                    ? "border-[var(--color-accent-primary)]/25 bg-[rgba(214,183,122,0.1)] text-[var(--color-accent-primary)]"
+                    : "border-transparent text-[var(--color-text-secondary)] hover:border-[var(--color-border)] hover:bg-[var(--color-background-secondary)] hover:text-[var(--color-accent-primary)]"
                 }`}
               >
-                <MotionDiv
-                  initial={false}
-                  animate={isLiked ? { scale: [1, 1.2, 1] } : { scale: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Heart className={`w-4 h-4 ${isLiked ? "text-[#d6b77a] fill-[#d6b77a]" : "text-slate-500"}`} />
-                </MotionDiv>
-                <span className="hidden sm:inline">{likesCount}</span>
+                <Heart className={`h-4 w-4 transition-transform duration-200 ${isLiked ? "scale-105 fill-[var(--champagne)] text-[var(--champagne)]" : ""}`} aria-hidden="true" />
+                <span>{likesCount}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onCommentToggle}
                 aria-label={isCommentsOpen ? "Close comments" : "View comments"}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none border ${
+                aria-expanded={isCommentsOpen}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-2.5 text-sm font-semibold transition-[background-color,border-color,color,transform] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-primary)]/60 motion-reduce:active:transform-none sm:px-3 ${
                   isCommentsOpen 
-                  ? "bg-[#d6b77a]/10 text-[#d6b77a] border-[#d6b77a]/30"
-                  : "text-slate-400 border-transparent hover:bg-slate-800 hover:text-[#d6b77a] hover:border-[#d6b77a]/20"
+                  ? "border-[var(--color-accent-primary)]/25 bg-[rgba(214,183,122,0.1)] text-[var(--color-accent-primary)]"
+                  : "border-transparent text-[var(--color-text-secondary)] hover:border-[var(--color-border)] hover:bg-[var(--color-background-secondary)] hover:text-[var(--color-accent-primary)]"
                 }`}
               >
-                <MessageSquare className={`w-4 h-4 transition-colors ${isCommentsOpen ? 'text-cyan-400' : 'text-slate-400 group-hover:text-cyan-400'}`} />
-                <span className="hidden sm:inline">{post.commentsCount ?? 0}</span>
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                <span>{post.commentsCount ?? 0}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onShare}
                 aria-label="Share post"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold text-slate-400 border border-transparent transition-all duration-300 hover:bg-slate-800 hover:text-[#d6b77a] hover:border-[#d6b77a]/20 hover:scale-105 active:scale-95 focus:outline-none"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-transparent px-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition-[background-color,border-color,color,transform] hover:border-[var(--color-border)] hover:bg-[var(--color-background-secondary)] hover:text-[var(--color-accent-primary)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-primary)]/60 motion-reduce:active:transform-none sm:px-3"
               >
-                <Share2 className="w-4 h-4 text-slate-400 group-hover:text-green-400" />
+                <Share2 className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Share</span>
               </button>
             </div>
@@ -222,13 +237,13 @@ function PostCard({ post }) {
               onClick={() => toggleSave(post.id)}
               aria-label={saved ? "Remove from saved posts" : "Save post"}
               aria-pressed={saved}
-              className={`p-2 rounded-full transition-all duration-300 hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-amber-500/50 border border-transparent ${
+              className={`grid h-10 w-10 place-items-center rounded-xl border border-transparent transition-[background-color,border-color,color,transform] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-primary)]/60 motion-reduce:active:transform-none ${
                 saved 
-                  ? "text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" 
-                  : "text-slate-400 hover:text-amber-400 hover:bg-slate-800 hover:border-slate-700/50 hover:shadow-[0_0_10px_rgba(251,191,36,0.1)]"
+                  ? "bg-[rgba(214,183,122,0.1)] text-[var(--color-accent-primary)]"
+                  : "text-[var(--color-text-secondary)] hover:border-[var(--color-border)] hover:bg-[var(--color-background-secondary)] hover:text-[var(--color-accent-primary)]"
               }`}
             >
-              <Bookmark className={`w-5 h-5 transition-colors ${saved ? "fill-amber-400 text-amber-400" : ""}`} />
+              <Bookmark className={`h-5 w-5 ${saved ? "fill-[var(--champagne)] text-[var(--champagne)]" : ""}`} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -238,14 +253,14 @@ function PostCard({ post }) {
       <AnimatePresence>
         {isCommentsOpen && (
           <MotionDiv
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
-            className="overflow-hidden bg-slate-900 border-t border-cyan-900/50"
+            initial={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: "easeInOut" }}
+            className="overflow-hidden border-t border-[var(--color-border)] bg-[var(--color-background-secondary)]"
           >
-            <div className="p-4 space-y-4">
-              <div className="space-y-4 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+            <div className="space-y-4 p-4 sm:p-5">
+              <div className="custom-scrollbar max-h-60 space-y-3 overflow-y-auto pr-2">
                 {comments
                   // Filter out hidden comments unless the current user is the post owner
                   .filter(comment => {
@@ -264,27 +279,31 @@ function PostCard({ post }) {
               </div>
 
               <form onSubmit={handlePostComment} className="flex gap-3 items-center pt-2">
-                 <img 
+                 <ReliableImage
                     src={currentUser?.profileImage || currentUser?.avatar || getAvatarFallback(currentUser?.username || currentUser?.id || currentUser?.uid)} 
                     alt="Current user" 
-                    className="w-8 h-8 rounded-full border border-purple-500/50 shadow-[0_0_5px_rgba(168,85,247,0.4)] flex-shrink-0 object-cover"
+                    fallbackSrc="/c.jpg"
+                    fallbackKind="avatar"
+                    className="h-8 w-8 shrink-0 rounded-full border border-[var(--color-accent-primary)]/30 object-cover"
                   />
-                  <div className="flex-1 relative group">
+                  <div className="group relative min-w-0 flex-1">
                     <input 
                       type="text"
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
-                      placeholder="Transmit your message..."
-                      className="w-full bg-slate-950/50 border border-slate-700/50 text-cyan-50 text-sm rounded-full py-2 pl-4 pr-10 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 focus:shadow-[0_0_10px_rgba(34,211,238,0.2)] transition-all placeholder-slate-600"
+                      placeholder="Write a comment..."
+                      aria-label="Write a comment"
+                      disabled={isPostingComment}
+                      className="h-11 w-full rounded-full border border-[var(--color-border)] bg-[var(--color-background-primary)] pl-4 pr-11 text-sm text-[var(--color-text-primary)] transition-colors placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent-primary)]"
                     />
                     <button 
                       type="submit"
-                      disabled={!newComment.trim()}
+                      disabled={!newComment.trim() || isPostingComment}
                       aria-label="Post comment"
                       title="Post comment"
-                      className="absolute right-1.5 top-1.5 p-1.5 rounded-full text-cyan-500 hover:bg-cyan-500/10 hover:shadow-[0_0_8px_rgba(34,211,238,0.4)] transition-all disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:shadow-none"
+                      className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full text-[var(--color-accent-primary)] transition-colors hover:bg-[rgba(214,183,122,0.1)] disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <Send className="w-3.5 h-3.5" />
+                      {isPostingComment ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     </button>
                   </div>
               </form>

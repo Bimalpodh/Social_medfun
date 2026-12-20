@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { useFollowList } from "../../hooks/useFollowList";
 import { getAvatarFallback } from "../../services/userService";
 import { useFollow } from "../../hooks/useFollow";
+import ReliableImage from "../Utils/ReliableImage";
 
 const MotionDiv = motion.div;
 
@@ -14,7 +15,7 @@ const MotionDiv = motion.div;
  */
 const UserRow = ({ user, onClose }) => {
   const navigate = useNavigate();
-  const { isFollowing, handleFollowToggle, loading } = useFollow(user.uid);
+  const { isFollowing, handleFollowToggle, loading, error: followError } = useFollow(user.uid);
 
   const handleClick = () => {
     navigate(`/profile/${user.uid}`);
@@ -24,14 +25,17 @@ const UserRow = ({ user, onClose }) => {
   return (
     <div className="flex items-center justify-between gap-3 p-3 rounded-2xl hover:bg-slate-800/50 transition-all group">
       <div className="flex items-center gap-3 cursor-pointer min-w-0" onClick={handleClick}>
-        <img 
+        <ReliableImage
           src={user.profileImage || user.avatar || getAvatarFallback(user.username || user.uid)}
           alt={user.username}
+          fallbackSrc="/c.jpg"
+          fallbackKind="avatar"
           className="w-10 h-10 rounded-full object-cover border border-slate-700 group-hover:border-cyan-500/50 transition-colors"
         />
         <div className="min-w-0">
           <p className="text-sm font-bold text-slate-100 truncate group-hover:text-cyan-400 transition-colors">{user.name || "Player"}</p>
           <p className="text-xs text-slate-500 truncate">@{user.username || "player"}</p>
+          {followError && <p role="alert" className="mt-1 truncate text-xs text-rose-400">{followError}</p>}
         </div>
       </div>
       

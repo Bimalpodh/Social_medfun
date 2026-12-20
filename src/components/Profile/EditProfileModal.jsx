@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Camera, User, AtSign, AlignLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import ReliableImage from '../Utils/ReliableImage';
 
 const MotionDiv = motion.div;
 
@@ -9,6 +10,31 @@ export default function EditProfileModal({ isOpen, onClose, profile, onSave, isS
   const [formData, setFormData] = useState(profile);
   const [avatarFile, setAvatarFile] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
+  const ownedPreviewUrlsRef = useRef({ avatar: new Set(), coverImage: new Set() });
+
+  useEffect(() => {
+    const ownedPreviewUrls = ownedPreviewUrlsRef.current;
+    for (const ownedUrl of ownedPreviewUrls.avatar) {
+      if (ownedUrl !== formData.avatar) {
+        URL.revokeObjectURL(ownedUrl);
+        ownedPreviewUrls.avatar.delete(ownedUrl);
+      }
+    }
+    for (const ownedUrl of ownedPreviewUrls.coverImage) {
+      if (ownedUrl !== formData.coverImage) {
+        URL.revokeObjectURL(ownedUrl);
+        ownedPreviewUrls.coverImage.delete(ownedUrl);
+      }
+    }
+  }, [formData.avatar, formData.coverImage]);
+
+  useEffect(() => () => {
+    const ownedPreviewUrls = ownedPreviewUrlsRef.current;
+    ownedPreviewUrls.avatar.forEach((ownedUrl) => URL.revokeObjectURL(ownedUrl));
+    ownedPreviewUrls.coverImage.forEach((ownedUrl) => URL.revokeObjectURL(ownedUrl));
+    ownedPreviewUrls.avatar.clear();
+    ownedPreviewUrls.coverImage.clear();
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -29,6 +55,9 @@ export default function EditProfileModal({ isOpen, onClose, profile, onSave, isS
     const file = e.target.files[0];
     if (file) {
       const imageUrl = URL.createObjectURL(file);
+      if (field === 'avatar' || field === 'coverImage') {
+        ownedPreviewUrlsRef.current[field].add(imageUrl);
+      }
       setFormData(prev => ({ ...prev, [field]: imageUrl }));
       
       if (field === 'avatar') {
@@ -76,7 +105,7 @@ export default function EditProfileModal({ isOpen, onClose, profile, onSave, isS
                   <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px] z-10 pointer-events-none">
                     <Camera className="w-8 h-8 text-white" />
                   </div>
-                  <img src={formData.avatar} alt="Avatar Preview" className="w-24 h-24 object-cover" />
+                  <ReliableImage src={formData.avatar} alt="Avatar Preview" fallbackSrc="/c.jpg" fallbackKind="avatar" className="w-24 h-24 object-cover" />
                   <input 
                     type="file" 
                     accept="image/*"
@@ -94,7 +123,7 @@ export default function EditProfileModal({ isOpen, onClose, profile, onSave, isS
                 
                 {/* Cover Preview Box */}
                 <div className="relative w-full h-32 sm:h-40 rounded-xl border-2 border-slate-800 overflow-hidden group bg-slate-950">
-                  <img src={formData.coverImage} alt="Cover Preview" className="w-full h-full object-cover" />
+                  <ReliableImage src={formData.coverImage} alt="Cover Preview" fallbackSrc="/av.jpg" fallbackKind="media" className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
                     <div className="cursor-pointer bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-5 py-2.5 rounded-full shadow-[0_0_15px_rgba(34,211,238,0.5)] transition-all flex items-center gap-2">
                       <Camera className="w-4 h-4" />

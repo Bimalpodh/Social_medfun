@@ -31,6 +31,7 @@ if (!firebaseConfig.projectId) {
 
 // Reuse the existing app when this module is evaluated more than once.
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+console.log("Active Firebase project:", app.options.projectId);
 
 // Analytics is unavailable in some browsers and runtime environments.
 void isSupported()

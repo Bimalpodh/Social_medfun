@@ -31,6 +31,11 @@ export const updateUserProfile = async (uid, data) => {
       // Document does not exist, create it
       await setDoc(userRef, {
         ...data,
+        uid,
+        followers: [],
+        following: [],
+        followersCount: 0,
+        followingCount: 0,
         createdAt: new Date().toISOString()
       });
       console.log(`User document for ${uid} successfully created.`);
@@ -220,7 +225,7 @@ export const searchUsers = async (searchTerm) => {
  * @param {Array} ids - List of user UIDs
  * @returns {Promise<Array>} - Array of user profile objects
  */
-export const getUsersByIds = async (ids) => {
+export const getUsersByIds = async (ids, { throwOnError = false } = {}) => {
   if (!ids || ids.length === 0) return [];
   
   try {
@@ -241,6 +246,7 @@ export const getUsersByIds = async (ids) => {
     return users;
   } catch (error) {
     console.error("Error fetching users by IDs:", error);
+    if (throwOnError) throw error;
     return [];
   }
 };

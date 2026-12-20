@@ -4,23 +4,27 @@ import { useNavigate } from "react-router-dom";
 import { useSearch } from "../../hooks/useSearch";
 import { getAvatarFallback } from "../../services/userService";
 import { useFollow } from "../../hooks/useFollow";
+import ReliableImage from "../Utils/ReliableImage";
 
 const SearchResultRow = ({ user, onClick }) => {
-  const { isFollowing, handleFollowToggle, loading } = useFollow(user.uid);
+  const { isFollowing, handleFollowToggle, loading, error: followError } = useFollow(user.uid);
   
   return (
     <div 
       onClick={() => onClick(user.uid)}
       className="flex items-center gap-4 p-3 rounded-2xl hover:bg-slate-800/60 cursor-pointer transition-all duration-200 group border border-transparent hover:border-slate-700/50 hover:shadow-lg hover:shadow-cyan-900/10"
     >
-      <img 
+      <ReliableImage
         src={user.profileImage || user.avatar || getAvatarFallback(user.username || user.uid)} 
         alt="avatar" 
+        fallbackSrc="/c.jpg"
+        fallbackKind="avatar"
         className="w-12 h-12 rounded-full border-2 border-slate-800 group-hover:border-slate-700 object-cover bg-slate-900 transition-colors"
       />
       <div className="flex-1 overflow-hidden">
         <p className="text-sm font-bold text-slate-200 truncate group-hover:text-cyan-400 transition-colors">{user.name}</p>
         <p className="text-xs text-slate-500 truncate mt-0.5">@{user.username}</p>
+        {followError && <p role="alert" className="mt-1 truncate text-xs text-rose-400">{followError}</p>}
       </div>
       <button
         onClick={(e) => { e.stopPropagation(); handleFollowToggle(); }}

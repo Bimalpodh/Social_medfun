@@ -36,8 +36,14 @@ service cloud.firestore {
     function validUserDocument(userId) {
       return request.resource.data.keys().hasOnly(allowedUserFields())
         && request.resource.data.uid == userId
-        && (!('followersCount' in request.resource.data) || request.resource.data.followersCount is int)
-        && (!('followingCount' in request.resource.data) || request.resource.data.followingCount is int)
+        && request.resource.data.followers is list
+        && request.resource.data.followers.size() == 0
+        && request.resource.data.following is list
+        && request.resource.data.following.size() == 0
+        && request.resource.data.followersCount is int
+        && request.resource.data.followersCount == 0
+        && request.resource.data.followingCount is int
+        && request.resource.data.followingCount == 0
         && (!('username' in request.resource.data) || request.resource.data.username is string)
         && (!('name' in request.resource.data) || request.resource.data.name is string)
         && (!('bio' in request.resource.data) || request.resource.data.bio is string);
@@ -54,10 +60,6 @@ service cloud.firestore {
           'profileImage',
           'coverImage',
           'bio',
-          'followers',
-          'following',
-          'followersCount',
-          'followingCount',
           'updatedAt'
         ])
         && (!('username' in request.resource.data) || request.resource.data.username is string)
@@ -66,24 +68,53 @@ service cloud.firestore {
     }
 
     function validOwnFollowingUpdate(userId) {
+      let oldFollowing = resource.data.following;
+      let newFollowing = request.resource.data.following;
+      let addedTargets = newFollowing.removeAll(oldFollowing);
+      let removedTargets = oldFollowing.removeAll(newFollowing);
+      let isFollow = newFollowing.size() == oldFollowing.size() + 1;
+      let targetUserId = addedTargets.size() == 1 ? addedTargets[0] : removedTargets[0];
+      let targetUserPath = /databases/$(database)/documents/users/$(targetUserId);
       return isOwner(userId)
-        && request.resource.data.keys().hasOnly(allowedUserFields())
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'following',
           'followingCount'
         ])
+        && oldFollowing is list
         && request.resource.data.following is list
+        && oldFollowing.toSet().size() == oldFollowing.size()
+        && newFollowing.toSet().size() == newFollowing.size()
+        && request.resource.data.followingCount is int
         && request.resource.data.followingCount == request.resource.data.following.size()
+        && targetUserId is string
+        && targetUserId != userId
         && (
-          request.resource.data.following.size() == resource.data.following.size() + 1
-          || request.resource.data.following.size() == resource.data.following.size() - 1
+          (isFollow
+            && addedTargets.size() == 1
+            && removedTargets.size() == 0
+            && !get(targetUserPath).data.followers.hasAll([userId])
+            && getAfter(targetUserPath).data.followers is list
+            && getAfter(targetUserPath).data.followers.hasAll([userId])
+            && getAfter(targetUserPath).data.followersCount is int
+            && getAfter(targetUserPath).data.followersCount == getAfter(targetUserPath).data.followers.size())
+          || (!isFollow
+            && newFollowing.size() == oldFollowing.size() - 1
+            && removedTargets.size() == 1
+            && addedTargets.size() == 0
+            && get(targetUserPath).data.followers.hasAll([userId])
+            && getAfter(targetUserPath).data.followers is list
+            && !getAfter(targetUserPath).data.followers.hasAll([userId])
+            && getAfter(targetUserPath).data.followersCount is int
+            && getAfter(targetUserPath).data.followersCount == getAfter(targetUserPath).data.followers.size())
         );
     }
 
     function validFollowerArrayAdd() {
       return request.resource.data.followers is list
         && resource.data.followers is list
+        && request.resource.data.followers.toSet().size() == request.resource.data.followers.size()
+        && resource.data.followers.toSet().size() == resource.data.followers.size()
         && request.resource.data.followers.size() == resource.data.followers.size() + 1
         && request.resource.data.followers.hasAll(resource.data.followers)
         && request.resource.data.followers.hasAll([signedInUserId()])
@@ -93,6 +124,8 @@ service cloud.firestore {
     function validFollowerArrayRemove() {
       return request.resource.data.followers is list
         && resource.data.followers is list
+        && request.resource.data.followers.toSet().size() == request.resource.data.followers.size()
+        && resource.data.followers.toSet().size() == resource.data.followers.size()
         && request.resource.data.followers.size() == resource.data.followers.size() - 1
         && resource.data.followers.hasAll(request.resource.data.followers)
         && resource.data.followers.hasAll([signedInUserId()])
@@ -100,16 +133,28 @@ service cloud.firestore {
     }
 
     function validTargetFollowersUpdate(userId) {
+      let actorUserPath = /databases/$(database)/documents/users/$(signedInUserId());
       return isAuthenticated()
         && signedInUserId() != userId
-        && request.resource.data.keys().hasOnly(allowedUserFields())
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'followers',
           'followersCount'
         ])
+        && request.resource.data.followersCount is int
         && request.resource.data.followersCount == request.resource.data.followers.size()
-        && (validFollowerArrayAdd() || validFollowerArrayRemove());
+        && get(actorUserPath).data.following is list
+        && getAfter(actorUserPath).data.following is list
+        && getAfter(actorUserPath).data.followingCount is int
+        && getAfter(actorUserPath).data.followingCount == getAfter(actorUserPath).data.following.size()
+        && (
+          (validFollowerArrayAdd()
+            && !get(actorUserPath).data.following.hasAll([userId])
+            && getAfter(actorUserPath).data.following.hasAll([userId]))
+          || (validFollowerArrayRemove()
+            && get(actorUserPath).data.following.hasAll([userId])
+            && !getAfter(actorUserPath).data.following.hasAll([userId]))
+        );
     }
 
     function validPostCreate() {
@@ -217,6 +262,35 @@ service cloud.firestore {
         && signedInUserId() in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
     }
 
+    function isChatSettingsOwnerParticipant(userId, chatId) {
+      let chatPath = /databases/$(database)/documents/chats/$(chatId);
+      return isOwner(userId)
+        && exists(chatPath)
+        && signedInUserId() in get(chatPath).data.participants;
+    }
+
+    function validChatSettingsDocument() {
+      return request.resource.data.keys().hasOnly([
+          'hiddenAt',
+          'clearedAt',
+          'pinnedAt',
+          'mutedUntil',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'hiddenAt',
+          'clearedAt',
+          'pinnedAt',
+          'mutedUntil',
+          'updatedAt'
+        ])
+        && (request.resource.data.hiddenAt == null || request.resource.data.hiddenAt is timestamp)
+        && (request.resource.data.clearedAt == null || request.resource.data.clearedAt is timestamp)
+        && (request.resource.data.pinnedAt == null || request.resource.data.pinnedAt is timestamp)
+        && (request.resource.data.mutedUntil == null || request.resource.data.mutedUntil is timestamp)
+        && request.resource.data.updatedAt is timestamp;
+    }
+
     function validChatUpdate() {
       return isChatParticipant()
         && request.resource.data.participants == resource.data.participants
@@ -300,7 +374,15 @@ service cloud.firestore {
         )
         && get(targetUserPath).data.followers is list
         && !get(targetUserPath).data.followers.hasAll([signedInUserId()])
-        && getAfter(targetUserPath).data.followers.hasAll([signedInUserId()]);
+        && get(actorUserPath).data.following is list
+        && !get(actorUserPath).data.following.hasAll([userId])
+        && getAfter(targetUserPath).data.followers.hasAll([signedInUserId()])
+        && getAfter(targetUserPath).data.followersCount is int
+        && getAfter(targetUserPath).data.followersCount == getAfter(targetUserPath).data.followers.size()
+        && getAfter(actorUserPath).data.following is list
+        && getAfter(actorUserPath).data.following.hasAll([userId])
+        && getAfter(actorUserPath).data.followingCount is int
+        && getAfter(actorUserPath).data.followingCount == getAfter(actorUserPath).data.following.size();
     }
 
     match /users/{userId} {
@@ -318,6 +400,23 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
           && request.resource.data.read is bool;
         allow delete: if isOwner(userId);
+      }
+
+      match /chatSettings/{chatId} {
+        allow read: if isChatSettingsOwnerParticipant(userId, chatId);
+        allow create: if isChatSettingsOwnerParticipant(userId, chatId)
+          && validChatSettingsDocument();
+        allow update: if isChatSettingsOwnerParticipant(userId, chatId)
+          && validChatSettingsDocument()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'hiddenAt',
+            'clearedAt',
+            'pinnedAt',
+            'mutedUntil',
+            'updatedAt'
+          ]);
+        allow delete: if isChatSettingsOwnerParticipant(userId, chatId);
+
       }
 
       match /followers/{followerId} {

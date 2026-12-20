@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { getUserProfile, getUserPostsPaginated } from '../services/profileService';
 
 export function useProfile(userId) {
@@ -12,59 +12,83 @@ export function useProfile(userId) {
   const [lastDoc, setLastDoc] = useState(null);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState(null);
-
-  const fetchProfileAndInitialPosts = useCallback(async () => {
-    if (!userId) return;
-    
-    setLoadingProfile(true);
-    setLoadingPosts(true);
-    setError(null);
-    setHasMore(true);
-
-    try {
-      const pData = await getUserProfile(userId);
-      setProfileData(pData);
-
-      if (pData) {
-        const { posts, lastVisible } = await getUserPostsPaginated(userId, 9, null);
-        setUserPosts(posts);
-        setLastDoc(lastVisible);
-        if (posts.length < 9) {
-          setHasMore(false);
-        }
-      }
-    } catch (err) {
-      console.error(err);
-      setError("Failed to load profile data.");
-    } finally {
-      setLoadingProfile(false);
-      setLoadingPosts(false);
-    }
-  }, [userId]);
+  const paginationRequestRef = useRef(null);
 
   useEffect(() => {
-    fetchProfileAndInitialPosts();
-  }, [fetchProfileAndInitialPosts]);
+    let active = true;
+    paginationRequestRef.current = null;
+    setProfileData(null);
+    setUserPosts([]);
+    setLastDoc(null);
+    setLoadingProfile(Boolean(userId));
+    setLoadingPosts(Boolean(userId));
+    setLoadingMore(false);
+    setHasMore(true);
+    setError(null);
+
+    if (!userId) return undefined;
+
+    const loadInitialData = async () => {
+      try {
+        const nextProfile = await getUserProfile(userId);
+        if (!active) return;
+        setProfileData(nextProfile);
+
+        if (nextProfile) {
+          const { posts, lastVisible } = await getUserPostsPaginated(userId, 9, null);
+          if (!active) return;
+          setUserPosts(posts);
+          setLastDoc(lastVisible);
+          setHasMore(posts.length >= 9);
+        } else {
+          setHasMore(false);
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error("Failed to load profile data:", err);
+        setError("Failed to load profile data.");
+      } finally {
+        if (active) {
+          setLoadingProfile(false);
+          setLoadingPosts(false);
+        }
+      }
+    };
+
+    loadInitialData();
+
+    return () => {
+      active = false;
+      paginationRequestRef.current = null;
+    };
+  }, [userId]);
 
   const loadMorePosts = useCallback(async () => {
-    if (!hasMore || loadingMore || !userId || !lastDoc) return;
-    
+    if (!hasMore || paginationRequestRef.current || !userId || !lastDoc) return;
+
+    const requestToken = {};
+    paginationRequestRef.current = requestToken;
     setLoadingMore(true);
+    setError(null);
+
     try {
       const { posts, lastVisible } = await getUserPostsPaginated(userId, 9, lastDoc);
-      
+
+      if (paginationRequestRef.current !== requestToken) return;
       setUserPosts(prev => [...prev, ...posts]);
       setLastDoc(lastVisible);
-      
-      if (posts.length < 9) {
-        setHasMore(false);
-      }
+      setHasMore(posts.length >= 9);
     } catch (err) {
-      console.error("Failed to load more posts:", err);
+      if (paginationRequestRef.current !== requestToken) return;
+      console.error("Failed to load more profile posts:", err);
+      setError("Failed to load more posts. Please try again.");
     } finally {
-      setLoadingMore(false);
+      if (paginationRequestRef.current === requestToken) {
+        paginationRequestRef.current = null;
+        setLoadingMore(false);
+      }
     }
-  }, [hasMore, loadingMore, userId, lastDoc]);
+  }, [hasMore, userId, lastDoc]);
 
   return { 
     profileData, 

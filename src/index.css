@@ -2,7 +2,10 @@
 @import "tailwindcss";
 
 :root {
-  font-family: "DM Sans", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-heading: "Playfair Display", Georgia, serif;
+
+  font-family: var(--font-body);
   color: #f7efe4;
   background: #241a17;
   font-synthesis: none;
@@ -25,6 +28,25 @@
   --border: #5b4539;
   --surface: rgba(48, 35, 31, 0.88);
   --surface-raised: rgba(59, 41, 35, 0.92);
+
+  --color-background-primary: var(--espresso);
+  --color-background-secondary: var(--mocha);
+  --color-surface: var(--surface);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent-primary: var(--champagne);
+  --color-border: var(--border);
+  --color-success: #78b58a;
+  --color-warning: #e4b96e;
+  --color-error: #df827b;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-pill: 9999px;
+  --space-card: 1.25rem;
+  --control-height: 2.75rem;
+  --shadow-card: 0 16px 42px rgba(17, 11, 9, 0.16);
 }
 
 * {
@@ -77,7 +99,7 @@ h1,
 h2,
 h3,
 .font-serif {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-heading);
 }
 
 .scrollbar-hide {
@@ -176,9 +198,9 @@ h3,
 
 .app-card {
   border: 1px solid rgba(214, 183, 122, 0.16);
-  border-radius: 1rem;
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: 0 16px 42px rgba(17, 11, 9, 0.16);
+  box-shadow: var(--shadow-card);
 }
 
 .app-auth-page {

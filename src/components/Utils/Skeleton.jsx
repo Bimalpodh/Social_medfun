@@ -29,7 +29,7 @@ export const Skeleton = ({ className, width, height, rounded = "rounded-xl" }) =
 };
 
 export const PostSkeleton = () => (
-  <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-5 space-y-4">
+  <div className="app-card space-y-4 rounded-2xl p-4 sm:p-5">
     <div className="flex items-center gap-3">
       <Skeleton width="48px" height="48px" rounded="rounded-full" />
       <div className="space-y-2">
@@ -37,7 +37,7 @@ export const PostSkeleton = () => (
         <Skeleton width="80px" height="10px" />
       </div>
     </div>
-    <Skeleton className="w-full" height="300px" />
+    <Skeleton className="w-full" height="min(42vh, 300px)" rounded="rounded-xl" />
     <div className="flex gap-4">
       <Skeleton width="40px" height="20px" rounded="rounded-full" />
       <Skeleton width="40px" height="20px" rounded="rounded-full" />

@@ -7,6 +7,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { uploadMedia } from "../../services/cloudinary";
 import { createPost } from "../../services/postService";
 import { getAvatarFallback } from "../../services/userService";
+import ReliableImage from "../Utils/ReliableImage";
 
 const MotionDiv = motion.div;
 
@@ -21,6 +22,23 @@ export default function CreatePostModal({ isOpen, onClose }) {
   const fileInputRef = useRef(null);
   const emojiPickerRef = useRef(null);
   const pickerContainerRef = useRef(null);
+  const ownedPreviewUrlsRef = useRef(new Set());
+
+  useEffect(() => {
+    const ownedPreviewUrls = ownedPreviewUrlsRef.current;
+    for (const ownedUrl of ownedPreviewUrls) {
+      if (ownedUrl !== previewUrl) {
+        URL.revokeObjectURL(ownedUrl);
+        ownedPreviewUrls.delete(ownedUrl);
+      }
+    }
+  }, [previewUrl]);
+
+  useEffect(() => () => {
+    const ownedPreviewUrls = ownedPreviewUrlsRef.current;
+    ownedPreviewUrls.forEach((ownedUrl) => URL.revokeObjectURL(ownedUrl));
+    ownedPreviewUrls.clear();
+  }, []);
 
   // Close emoji picker when clicking outside
   useEffect(() => {
@@ -53,8 +71,9 @@ export default function CreatePostModal({ isOpen, onClose }) {
   const handleImageSelect = (e) => {
     const file = e.target.files[0];
     if (file) {
-      setSelectedFile(file);
       const url = URL.createObjectURL(file);
+      ownedPreviewUrlsRef.current.add(url);
+      setSelectedFile(file);
       setPreviewUrl(url);
     }
   };
@@ -156,9 +175,11 @@ export default function CreatePostModal({ isOpen, onClose }) {
             <div className="flex items-center gap-4 mb-6">
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-tr from-indigo-500 to-pink-500 rounded-full blur-sm opacity-50"></div>
-                <img 
+                <ReliableImage
                   src={currentUser?.profileImage || currentUser?.avatar || getAvatarFallback(currentUser?.username || currentUser?.id || currentUser?.uid)} 
                   alt="Your avatar" 
+                  fallbackSrc="/c.jpg"
+                  fallbackKind="avatar"
                   className="w-12 h-12 rounded-full border-2 border-white shadow-sm relative z-10 object-cover" 
                 />
               </div>
@@ -196,9 +217,11 @@ export default function CreatePostModal({ isOpen, onClose }) {
                       className="w-full max-h-80 object-contain"
                     />
                   ) : (
-                    <img 
+                    <ReliableImage
                       src={previewUrl} 
                       alt="Upload preview" 
+                      fallbackSrc="/av.jpg"
+                      fallbackKind="media"
                       className="w-full max-h-80 object-contain"
                     />
                   )}

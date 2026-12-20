@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 import {
   Settings,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { NavLink, useNavigate } from "react-router-dom";
+import ReliableImage from "../Utils/ReliableImage";
 
 import { useAuth } from "../../hooks/useAuth";
 
@@ -19,6 +20,7 @@ const MotionDiv = motion.div;
 
 export default function ProfileDropdown() {
   const { currentUser, logout } = useAuth();
+  const shouldReduceMotion = useReducedMotion();
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -71,29 +73,35 @@ export default function ProfileDropdown() {
     <div className="relative" ref={dropdownRef}>
       {/* Trigger */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-3 px-2 py-1.5 rounded-2xl bg-white hover:bg-slate-800/70 border border-slate-700/50 hover:border-cyan-500/40 transition-all duration-300 group"
+        aria-haspopup="true"
+        aria-expanded={isOpen}
+        aria-label={`Account menu for ${currentUser.name || currentUser.username || "your profile"}`}
+        className="group flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-background-secondary)] px-2 py-1.5 transition-colors hover:border-[var(--color-accent-primary)]/40 hover:bg-[var(--surface-raised)] sm:gap-3"
       >
         <div className="relative">
           {currentUser.profileImage ? (
-            <img
+            <ReliableImage
               src={currentUser.profileImage}
               alt={currentUser.name}
-              className="w-11 h-11 rounded-full object-cover border-2 border-slate-700"
+              fallbackSrc="/c.jpg"
+              fallbackKind="avatar"
+              className="h-9 w-9 rounded-full border-2 border-[var(--color-border)] object-cover sm:h-10 sm:w-10"
             />
           ) : (
-            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white font-bold">
+            <div className="grid h-9 w-9 place-items-center rounded-full border border-[var(--color-accent-primary)]/40 bg-[var(--surface-raised)] text-sm font-semibold text-[var(--champagne-light)] sm:h-10 sm:w-10">
               {getInitials(
                 currentUser.name || currentUser.username
               )}
             </div>
           )}
 
-          <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-slate-900"></span>
+          <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--color-background-secondary)] bg-[var(--color-success)]"></span>
         </div>
 
         <div className="hidden xl:flex flex-col items-start min-w-[120px]">
-          <span className="text-sm font-semibold text-cyan-900 leading-none">
+          <span className="text-sm font-semibold leading-none text-[var(--color-text-primary)]">
             {currentUser.name}
           </span>
 
@@ -114,22 +122,25 @@ export default function ProfileDropdown() {
       <AnimatePresence>
         {isOpen && (
           <MotionDiv
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="absolute right-0 mt-3 w-72 bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl z-50"
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
+            className="app-card absolute right-0 z-50 mt-3 w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl"
           >
             {/* Top */}
-            <div className="p-5 border-b border-slate-800">
+            <div className="border-b border-[var(--color-border)] p-5">
               <div className="flex items-center gap-4">
                 {currentUser.profileImage ? (
-                  <img
+                  <ReliableImage
                     src={currentUser.profileImage}
                     alt=""
-                    className="w-14 h-14 rounded-full object-cover"
+                    fallbackSrc="/c.jpg"
+                    fallbackKind="avatar"
+                    className="h-12 w-12 rounded-full border border-[var(--color-border)] object-cover sm:h-14 sm:w-14"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg">
+                  <div className="grid h-12 w-12 place-items-center rounded-full border border-[var(--color-accent-primary)]/40 bg-[var(--surface-raised)] text-lg font-semibold text-[var(--champagne-light)] sm:h-14 sm:w-14">
                     {getInitials(currentUser.name)}
                   </div>
                 )}
@@ -147,7 +158,7 @@ export default function ProfileDropdown() {
             </div>
 
             {/* Links */}
-            <div className="p-2">
+            <div className="space-y-1 p-2">
               <MenuLink
                 to="/profile"
                 icon={<UserCircle size={18} />}
@@ -169,14 +180,14 @@ export default function ProfileDropdown() {
                 onClick={() => setIsOpen(false)}
               />
 
-              <button className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-300 hover:bg-slate-800 transition-all">
+              <button type="button" className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-secondary)] hover:text-[var(--color-text-primary)]">
                 <Moon size={18} />
                 <span className="text-sm">Dark Mode</span>
               </button>
 
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-rose-400 hover:bg-rose-500/10 transition-all"
+                className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-[var(--color-error)] transition-colors hover:bg-[rgba(223,130,123,0.1)]"
               >
                 <LogOut size={18} />
                 <span className="text-sm">Logout</span>
@@ -195,10 +206,10 @@ function MenuLink({ to, icon, label, onClick }) {
       to={to}
       onClick={onClick}
       className={({ isActive }) =>
-        `flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${
+        `flex items-center gap-3 rounded-xl px-4 py-3 transition-colors ${
           isActive
-            ? "bg-cyan-500/10 text-cyan-400"
-            : "text-slate-300 hover:bg-slate-800"
+            ? "bg-[rgba(214,183,122,0.1)] text-[var(--champagne-light)]"
+            : "text-[var(--color-text-secondary)] hover:bg-[var(--color-background-secondary)] hover:text-[var(--color-text-primary)]"
         }`
       }
     >

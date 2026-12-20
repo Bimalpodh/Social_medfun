@@ -4,10 +4,10 @@ import { X, Heart, MessageSquare, Bookmark, Share2, MoreHorizontal } from "lucid
 import { motion, AnimatePresence } from "framer-motion";
 import { formatDistanceToNowStrict } from "date-fns";
 import { getAvatarFallback } from "../../services/userService";
+import ReliableImage from "../Utils/ReliableImage";
 
 const MotionDiv = motion.div;
 const MotionVideo = motion.video;
-const MotionImg = motion.img;
 const MotionButton = motion.button;
 
 export default function MediaModal({ isOpen, onClose, post }) {
@@ -122,16 +122,22 @@ export default function MediaModal({ isOpen, onClose, post }) {
                   className="w-full h-full object-contain z-[2] relative"
                 />
               ) : (
-                <MotionImg
-                  src={post.mediaUrl}
-                  alt={post.caption || "Media"}
+                <MotionDiv
                   initial={{ scale: 1.02 }}
                   animate={{ scale: 1 }}
                   transition={{ duration: 0.5, ease: "easeOut" }}
-                  className="w-full h-full object-contain z-[2] relative"
-                  loading="lazy"
-                  draggable={false}
-                />
+                  className="w-full h-full z-[2] relative"
+                >
+                  <ReliableImage
+                    src={post.mediaUrl}
+                    alt={post.caption || "Media"}
+                    fallbackSrc="/av.jpg"
+                    fallbackKind="media"
+                    className="w-full h-full object-contain"
+                    loading="lazy"
+                    draggable={false}
+                  />
+                </MotionDiv>
               )}
 
               {/* Bottom vignette */}
@@ -163,9 +169,11 @@ export default function MediaModal({ isOpen, onClose, post }) {
               {/* Header */}
               <div className="flex items-center justify-between gap-3 p-4 border-b border-white/[0.06]">
                 <div className="flex items-center gap-3 min-w-0">
-                  <img
+                  <ReliableImage
                     src={authorAvatar}
                     alt={authorName}
+                    fallbackSrc="/c.jpg"
+                    fallbackKind="avatar"
                     className="w-9 h-9 md:w-10 md:h-10 rounded-full border border-slate-700 md:border-2 md:border-slate-900 object-cover"
                   />
                   <div className="min-w-0">

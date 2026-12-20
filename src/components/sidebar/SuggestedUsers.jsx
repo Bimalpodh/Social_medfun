@@ -2,17 +2,17 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSuggestions } from '../../hooks/useSuggestions';
 import { useFollow } from '../../hooks/useFollow';
+import ReliableImage from '../Utils/ReliableImage';
 
 const SuggestionItem = ({ user, onFollowComplete }) => {
   const navigate = useNavigate();
-  const { isFollowing, isFollower, handleFollowToggle, loading } = useFollow(user.uid);
+  const { isFollowing, isFollower, handleFollowToggle, loading, error } = useFollow(user.uid);
 
   const handleFollow = async (e) => {
     e.stopPropagation();
-    await handleFollowToggle();
-    // After following, visually remove them from suggestions list
-    if (!isFollowing) {
-     onFollowComplete(user.uid);
+    const result = await handleFollowToggle();
+    if (!isFollowing && result.status === 'followed') {
+      onFollowComplete(user.uid);
     }
   };
 
@@ -21,14 +21,17 @@ const SuggestionItem = ({ user, onFollowComplete }) => {
       className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-800/60 cursor-pointer transition-colors group"
       onClick={() => navigate(`/profile/${user.uid}`)}
     >
-      <img 
+      <ReliableImage
         src={user.profileImage || user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username || 'Ghost'}`} 
         alt="avatar" 
+        fallbackSrc="/c.jpg"
+        fallbackKind="avatar"
         className="w-9 h-9 rounded-full border border-slate-700 object-cover bg-slate-800"
       />
       <div className="flex-1 overflow-hidden">
         <p className="text-[13px] font-bold text-slate-300 truncate group-hover:text-cyan-400">{user.name || "User"}</p>
         <p className="text-[11px] text-slate-500 truncate">@{user.username || "username"}</p>
+        {error && <p role="alert" className="mt-1 truncate text-[10px] text-rose-400">{error}</p>}
       </div>
       <button 
         onClick={handleFollow}

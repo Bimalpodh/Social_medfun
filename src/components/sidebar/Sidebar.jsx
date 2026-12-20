@@ -1,30 +1,42 @@
 import React, { useState } from "react";
 import { Home, Compass, MessageCircle, Bookmark, User, LogOut, Search } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "../../hooks/useAuth";
 import SuggestedUsers from "./SuggestedUsers";
 import SearchModal from "./SearchModal";
 import { getAvatarFallback } from "../../services/userService";
+import ReliableImage from "../Utils/ReliableImage";
+
+const MotionSpan = motion.span;
 
 const SidebarItem = ({ icon, label, to, action }) => {
   const ItemIcon = icon;
+  const shouldReduceMotion = useReducedMotion();
   const content = (isActive) => (
     <>
       {isActive && (
-        <div className="absolute inset-0   to-transparent pointer-events-none"></div>
+        <MotionSpan
+          layoutId="sidebar-active-indicator"
+          initial={false}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+          className="absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-[var(--color-accent-primary)]"
+          aria-hidden="true"
+        />
       )}
-      <ItemIcon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]' : 'group-hover:scale-110 group-hover:drop-shadow-[0_0_5px_rgba(34,211,238,0.5)]'}`} />
-      <span className="text-md tracking-wide">{label}</span>
+      <ItemIcon className={`h-5 w-5 shrink-0 transition-transform duration-200 ${isActive ? 'text-[var(--color-accent-primary)]' : 'group-hover:scale-105'}`} />
+      <span className="text-sm font-medium tracking-wide">{label}</span>
     </>
   );
 
-  const baseClasses = "side-link flex items-center w-full gap-4 px-4 py-3 rounded-xl transition-all duration-200 group relative overflow-hidden";
+  const baseClasses = "side-link relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-4 py-3 transition-colors duration-200 group";
 
   if (action) {
     return (
       <button 
+        type="button"
         onClick={action}
-        className={`${baseClasses} text-slate-400 hover:bg-slate-800/40 hover:text-cyan-300 left-text border-none cursor-pointer outline-none text-left`}
+        className={`${baseClasses} cursor-pointer border-none text-left text-[var(--color-text-secondary)] hover:bg-[rgba(214,183,122,0.07)] hover:text-[var(--color-text-primary)]`}
       >
         {content(false)}
       </button>
@@ -37,8 +49,8 @@ const SidebarItem = ({ icon, label, to, action }) => {
       className={({ isActive }) =>
         `${baseClasses} ${
           isActive
-            ? "text-cyan-400 font-bold bg-slate-800/80 shadow-[inset_4px_0_0_rgba(34,211,238,1)]"
-            : "text-slate-400 hover:bg-slate-800/40 hover:text-cyan-300"
+            ? "bg-[rgba(214,183,122,0.1)] font-semibold text-[var(--champagne-light)]"
+            : "text-[var(--color-text-secondary)] hover:bg-[rgba(214,183,122,0.07)] hover:text-[var(--color-text-primary)]"
         }`
       }
     >
@@ -67,44 +79,45 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="app-sidebar hidden md:flex flex-col w-64
-                     h-[calc(100vh-64px)] sticky top-16 z-30
-                     border-r border-gray-300 bg-pink-100">
+    <aside className="app-sidebar sticky top-[68px] z-30 hidden h-[calc(100vh-68px)] w-64 flex-col border-r border-[var(--color-border)] bg-[var(--color-background-primary)] md:flex">
 
-      <div className="flex-1 flex flex-col overflow-y-auto custom-scrollbar overflow-x-hidden">
-        <div className="p-4 space-y-2 mt-2">
+      <div className="custom-scrollbar flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        <div className="space-y-1.5 px-3 py-5">
           {menuItems.map(item => (
             <SidebarItem key={item.label} {...item} />
           ))}
         </div>
         
-        <div className="mt-auto md:mt-2 pb-4">
+        <div className="mt-auto pb-4 md:mt-2">
           <SuggestedUsers />
         </div>
       </div>
 
       {/* User Shortcut */}
-      <div className="p-4 border-t border-gray-200 font-sans">
-        <div className="flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-800 cursor-pointer transition-colors border border-transparent hover:border-slate-700/50 group">
+      <div className="border-t border-[var(--color-border)] p-3 font-sans">
+        <div className="group flex cursor-pointer items-center gap-3 rounded-xl border border-transparent p-3 transition-colors hover:border-[var(--color-border)] hover:bg-[var(--color-background-secondary)]">
           <div className="relative">
-             <div className="absolute inset-0 bg-cyan-400 rounded-full blur opacity-50 group-hover:opacity-100 transition duration-300 animate-pulse"></div>
-             <img 
+             <ReliableImage
                src={currentUser?.profileImage || currentUser?.avatar || getAvatarFallback(currentUser?.username || currentUser?.id || currentUser?.uid)} 
                alt="User avatar" 
-               className="relative w-11 h-11 rounded-full border-2 border-slate-900 shadow-lg object-cover bg-slate-800"
+               fallbackSrc="/c.jpg"
+               fallbackKind="avatar"
+               className="relative h-10 w-10 rounded-full border border-[var(--color-accent-primary)]/40 bg-[var(--color-background-secondary)] object-cover sm:h-11 sm:w-11"
              />
           </div>
           <div className="overflow-hidden flex-1">
-            <p className="text-sm font-bold text-slate-100 truncate group-hover:text-cyan-400 transition-colors">
+            <p className="truncate text-sm font-semibold text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--champagne-light)]">
               {currentUser?.name || "Player"}
             </p>
-            <p className="text-xs text-cyan-500/80 truncate font-mono tracking-wider">
+            <p className="truncate font-mono text-xs tracking-wider text-[var(--color-text-muted)]">
               @{currentUser?.username || "player"}
             </p>
           </div>
           <button 
+            type="button"
             onClick={handleLogout} 
-            className="text-slate-500 hover:text-rose-500 transition-colors p-2 rounded-lg hover:bg-rose-500/10" 
+            aria-label="Log out"
+            className="rounded-lg p-2 text-[var(--color-text-muted)] transition-colors hover:bg-[rgba(223,130,123,0.1)] hover:text-[var(--color-error)]"
             title="Logout"
           >
             <LogOut size={18} />

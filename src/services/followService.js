@@ -33,7 +33,9 @@ export const followUser = async (currentUserId, targetUserId) => {
       const targetUserFollowers = targetUserData.followers || [];
 
       if (currentUserFollowing.includes(targetUserId)) {
-        throw new Error("Already following this user");
+        const error = new Error("Already following this user");
+        error.code = "already-following";
+        throw error;
       }
 
       // Push to arrays inline inside the transaction scope
@@ -65,6 +67,7 @@ export const followUser = async (currentUserId, targetUserId) => {
     });
 
     console.log(`User ${currentUserId} followed ${targetUserId} successfully.`);
+    return { status: "followed" };
   } catch (error) {
     console.error("Error following user:", error);
     throw error;
@@ -99,7 +102,9 @@ export const unfollowUser = async (currentUserId, targetUserId) => {
       let targetUserFollowers = targetUserData.followers || [];
 
       if (!currentUserFollowing.includes(targetUserId)) {
-        throw new Error("Not currently following this user");
+        const error = new Error("Not currently following this user");
+        error.code = "already-not-following";
+        throw error;
       }
 
       // Filter out the IDs
@@ -119,6 +124,7 @@ export const unfollowUser = async (currentUserId, targetUserId) => {
     });
 
     console.log(`User ${currentUserId} unfollowed ${targetUserId} successfully.`);
+    return { status: "unfollowed" };
   } catch (error) {
     console.error("Error unfollowing user:", error);
     throw error;
